@@ -1,0 +1,52 @@
+# AETHER
+
+A low-resource Chromium browser shell with a monochromatic titanium/glass interface, incognito entrance choreography, Aegis Shield, Attendent AI, Aether Search, a floating YouTube mini player, and a reversible one-click performance profile.
+
+## Build
+
+```powershell
+npm install
+npm run build
+npm run build:installer
+```
+
+The installer is emitted to `C:\Users\nitro\Downloads\Aether-Setup-1.0.0.exe` by default and is a single self-contained executable. It extracts an Electron runtime payload, brands `Aether.exe`, registers the uninstall entry, and creates optional shortcuts.
+
+## Verification
+
+```powershell
+npm run verify
+npm run verify:search
+npm run verify:shield
+npm run verify:cosmetic
+npm run verify:mini
+npm run verify:incognito
+npm run verify:perf
+npm run verify:installed
+npm run verify:default
+```
+
+`verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output.
+
+## Performance profile
+
+`Optimize Browser` persists a low-overhead settings profile, applies Chromium launch switches, and cold-restarts the app. Idle tabs hibernate after 90 seconds, tab broadcasts are coalesced, ad-block statistics flush is throttled, and desktop clock updates are reduced to 15-second intervals. `Restore standard profile` reverses the profile and restarts again.
+
+## Incognito
+
+`Ctrl + Shift + N` opens a private tab backed by a shared in-memory Electron partition. Private tabs render the hat/glasses entrance animation, play the generated `shh` cue, show an incognito badge, redact AI page context, and never write visited URLs to Aether history.
+
+## Default browser
+
+Aether registers the `AetherHTML` ProgId, URL/file capabilities, `RegisteredApplications` entry, StartMenuInternet client, and `App Paths` key. Windows 8+ forbids programmatic writes to signed `UserChoice` values, so the installer and the in-app **Default Browser** section hand off to Windows Settings at `ms-settings:defaultapps?registeredAppUser=Aether`, where Windows performs the signed association write. Aether registers `http` and `https` protocol clients at startup so incoming links are routed to the app.
+
+Installer switches:
+
+- `/silent <dir> [/no-shortcuts] [/no-default] [/launch]` — unattended install.
+- `/set-default <path-to-Aether.exe>` — refresh registration and open the Windows default-apps page.
+- `/default-browser-status` — prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
+- `/uninstall <dir> [/silent]` — remove shortcuts, registry entries, and schedule directory cleanup.
+
+## Third-party notices
+
+`tools/UserChoiceLatestHash.exe` is used by the focused verification script to validate Windows 11 `UserChoiceLatest` hashes. Source and license details are in `tools/THIRD_PARTY_NOTICES.md`.

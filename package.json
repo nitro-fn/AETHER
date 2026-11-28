@@ -1,0 +1,37 @@
+{
+  "name": "aether-browser",
+  "version": "1.0.0",
+  "description": "AETHER — Next-Generation Monochromatic Titanium & Glass Chromium Web Browser with Attendent AI Companion",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json && vite build",
+    "start": "npm run build && electron .",
+    "electron": "electron .",
+    "verify": "node scripts/verify-app.cjs",
+    "verify:cold": "node scripts/verify-app.cjs cold",
+    "verify:shield": "node scripts/verify-shield.cjs",
+    "verify:cosmetic": "node scripts/verify-cosmetic.cjs",
+    "verify:search": "node scripts/verify-search.cjs",
+    "verify:mini": "node scripts/verify-mini.cjs",
+    "verify:incognito": "node scripts/verify-incognito.cjs",
+    "verify:perf": "node scripts/verify-perf.cjs",
+    "verify:default": "node scripts/verify-default-browser.cjs",
+    "verify:installed": "node scripts/verify-installed.cjs",
+    "build:installer": "npm run build && node scripts/build-installer.cjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.460.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^35.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0"
+  }
+}
