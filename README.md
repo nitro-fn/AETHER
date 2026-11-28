@@ -50,3 +50,5 @@ Installer switches:
 ## Third-party notices
 
 `tools/UserChoiceLatestHash.exe` is used by the focused verification script to validate Windows 11 `UserChoiceLatest` hashes. Source and license details are in `tools/THIRD_PARTY_NOTICES.md`.
+<img width="1377" height="875" alt="Screenshot 2026-11-28 163735" src="https://github.com/user-attachments/assets/11eb08c4-7300-456c-b679-140a622a182b" />
+
