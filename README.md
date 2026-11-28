@@ -10,7 +10,7 @@ npm run build
 npm run build:installer
 ```
 
-The installer is emitted to `C:\Users\nitro\Downloads\Aether-Setup-1.0.0.exe` by default and is a single self-contained executable. It extracts an Electron runtime payload, brands `Aether.exe`, registers the uninstall entry, and creates optional shortcuts.
+The installer is emitted to `C:\Users\user\Downloads\Aether-Setup-1.0.0.exe` by default and is a single self-contained executable. It extracts an Electron runtime payload, brands `Aether.exe`, registers the uninstall entry, and creates optional shortcuts.
 
 ## Verification
 
