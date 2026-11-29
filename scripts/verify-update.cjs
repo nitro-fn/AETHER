@@ -11,12 +11,18 @@ const PORT = 9555;
 const FEED_PORT = 9556;
 const VERSION = '9.9.9';
 const INSTALLER_NAME = `Aether-Setup-${VERSION}.exe`;
+const SIDECAR_NAME = `${INSTALLER_NAME}.sha256`;
 const root = path.join(__dirname, '..');
 const electronBin = path.join(root, 'node_modules', '.bin', 'electron.cmd');
 const userData = path.join(process.env.TEMP || os.tmpdir(), 'aether-update-verify-userdata');
 const payload = Buffer.from('AETHER UPDATE VERIFICATION PAYLOAD');
 const sha256 = crypto.createHash('sha256').update(payload).digest('hex');
+const sidecar = Buffer.from(`${sha256}  ${INSTALLER_NAME}\n`);
+let metadataHits = 0;
+let binaryHits = 0;
 
+// Mirror GitHub Releases: `url` is API metadata JSON; `browser_download_url`
+// is the real binary. The updater must hash the latter, never the former.
 const feed = {
   tag_name: `v${VERSION}`,
   name: `AETHER ${VERSION} Verification Build`,
@@ -25,9 +31,17 @@ const feed = {
   assets: [
     {
       name: INSTALLER_NAME,
-      url: `http://127.0.0.1:${FEED_PORT}/${INSTALLER_NAME}`,
+      url: `http://127.0.0.1:${FEED_PORT}/api/assets/1`,
+      browser_download_url: `http://127.0.0.1:${FEED_PORT}/${INSTALLER_NAME}`,
       size: payload.length,
       digest: `sha256:${sha256}`,
+    },
+    {
+      name: SIDECAR_NAME,
+      url: `http://127.0.0.1:${FEED_PORT}/api/assets/2`,
+      browser_download_url: `http://127.0.0.1:${FEED_PORT}/${SIDECAR_NAME}`,
+      size: sidecar.length,
+      digest: `sha256:${crypto.createHash('sha256').update(sidecar).digest('hex')}`,
     },
   ],
 };
@@ -38,9 +52,22 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify(feed));
     return;
   }
+  if (req.url === '/api/assets/1' || req.url === '/api/assets/2') {
+    metadataHits += 1;
+    const name = req.url.endsWith('/1') ? INSTALLER_NAME : SIDECAR_NAME;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ name, note: 'GitHub API metadata, not the release binary' }));
+    return;
+  }
   if (req.url === `/${INSTALLER_NAME}`) {
+    binaryHits += 1;
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': payload.length });
     res.end(payload);
+    return;
+  }
+  if (req.url === `/${SIDECAR_NAME}`) {
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': sidecar.length });
+    res.end(sidecar);
     return;
   }
   res.writeHead(404);
@@ -222,6 +249,10 @@ async function closeApp() {
     throw new Error('missing update state events: ' + JSON.stringify(value.eventStates));
   }
   if (!fs.existsSync(value.downloadedPath)) throw new Error('downloaded installer missing before discard');
+  const staged = fs.readFileSync(value.downloadedPath);
+  if (!staged.equals(payload)) throw new Error('downloaded installer did not match the binary payload');
+  if (metadataHits !== 0) throw new Error(`updater fetched ${metadataHits} API metadata document(s) instead of the binary`);
+  if (binaryHits !== 1) throw new Error(`updater fetched the installer ${binaryHits} time(s)`);
 
   const discardResult = await client.send('Runtime.evaluate', {
     expression: `(async () => await window.aether.update.discard())()`,
@@ -276,6 +307,8 @@ async function closeApp() {
     checksum: sha256,
     states: value.eventStates,
     downloadedPath: value.downloadedPath,
+    metadataHits,
+    binaryHits,
     reopenedPrompt: {
       state: reopened.state,
       autoCheck: reopened.autoCheck,

@@ -123,6 +123,12 @@ function resolveUrl(value: any, base: string): string | null {
   }
 }
 
+function assetHeaders(url: string): Record<string, string> {
+  const headers: Record<string, string> = { 'User-Agent': 'Aether-Updater/1.0' };
+  if (/\/releases\/assets\/\d+/.test(url)) headers.Accept = 'application/octet-stream';
+  return headers;
+}
+
 function parseAssets(raw: any, base: string): UpdateAsset[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => {
@@ -130,7 +136,9 @@ function parseAssets(raw: any, base: string): UpdateAsset[] {
     const name = text(asset.name || asset.filename);
     return {
       name,
-      url: resolveUrl(asset.url || asset.browser_download_url || asset.download_url, base) || '',
+      // GitHub's API asset `url` returns JSON metadata, not the binary. Prefer the
+      // explicit download URL so the updater never hashes the metadata document.
+      url: resolveUrl(asset.browser_download_url || asset.download_url || asset.url, base) || '',
       size: Number.isFinite(Number(asset.size || asset.size_bytes)) ? Number(asset.size || asset.size_bytes) : null,
       sha256: cleanHash(asset.sha256 || asset.digest),
       checksumUrl: resolveUrl(asset.checksumUrl || asset.checksum_url, base),
@@ -198,7 +206,7 @@ async function resolveChecksum(release: UpdateRelease): Promise<string> {
   if (release.installer.sha256) return release.installer.sha256;
   if (release.installer.checksumUrl) {
     const response = await fetch(release.installer.checksumUrl, {
-      headers: { 'User-Agent': 'Aether-Updater/1.0' },
+      headers: assetHeaders(release.installer.checksumUrl),
     });
     if (!response.ok) throw new Error(`Checksum asset returned HTTP ${response.status}`);
     const body = await response.text();
@@ -339,9 +347,13 @@ async function downloadAsset(release: UpdateRelease, onProgress: (percent: numbe
   if (fs.existsSync(tempPath)) fs.rmSync(tempPath, { force: true });
 
   const response = await fetch(release.installer.url, {
-    headers: { 'User-Agent': 'Aether-Updater/1.0' },
+    headers: assetHeaders(release.installer.url),
   });
   if (!response.ok) throw new Error(`Installer download returned HTTP ${response.status}`);
+  const contentType = response.headers.get('content-type') || '';
+  if (/json|text\/html/i.test(contentType)) {
+    throw new Error('Installer download returned metadata instead of a binary');
+  }
 
   const total = release.installer.size || Number(response.headers.get('content-length')) || 0;
   const reader = response.body?.getReader();
@@ -375,7 +387,7 @@ async function downloadAsset(release: UpdateRelease, onProgress: (percent: numbe
   const actual = await hashFile(tempPath);
   if (actual !== checksum) {
     fs.rmSync(tempPath, { force: true });
-    throw new Error('Downloaded installer failed SHA-256 verification');
+    throw new Error(`Downloaded installer failed SHA-256 verification (expected ${checksum}, got ${actual})`);
   }
   fs.renameSync(tempPath, finalPath);
   onProgress(100);
