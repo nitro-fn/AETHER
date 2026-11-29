@@ -21,6 +21,8 @@ export interface TabInfo {
 
 export interface BrowserSettings {
   theme: 'dark' | 'light';
+  accentColor: string;
+  backgroundColor: string;
   transparencyEnabled: boolean;
   windowOpacity: number;
   backdropMaterial: 'acrylic' | 'mica' | 'tabbed' | 'none';

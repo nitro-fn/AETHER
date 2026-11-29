@@ -1,6 +1,6 @@
 {
   "name": "aether-browser",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "AETHER — Next-Generation Monochromatic Titanium & Glass Chromium Web Browser with Attendent AI Companion",
   "main": "dist-electron/main.js",
   "scripts": {

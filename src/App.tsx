@@ -42,8 +42,111 @@ function isYouTubeUrl(value: string): boolean {
   }
 }
 
+type Rgb = [number, number, number];
+
+const THEME_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
+const ACCENT_PROPERTIES = ['--accent-warm', '--user-accent', '--user-accent-rgb'] as const;
+const BACKGROUND_PROPERTIES = [
+  '--bg-canvas',
+  '--bg-canvas-glass',
+  '--bg-chrome',
+  '--bg-chrome-glass',
+  '--bg-surface',
+  '--bg-surface-hover',
+  '--bg-elevated',
+  '--bg-tab-active',
+  '--text-primary',
+  '--text-secondary',
+  '--text-muted',
+  '--border-hairline',
+  '--border-strong',
+  '--shadow-glass',
+] as const;
+
+function colorToRgb(hex: string): Rgb | null {
+  const value = String(hex || '').trim();
+  if (!THEME_COLOR_PATTERN.test(value)) return null;
+  return [
+    parseInt(value.slice(1, 3), 16),
+    parseInt(value.slice(3, 5), 16),
+    parseInt(value.slice(5, 7), 16),
+  ];
+}
+
+function clampChannel(value: number): number {
+  return Math.max(0, Math.min(255, Math.round(value)));
+}
+
+function mixRgb(base: Rgb, target: Rgb, amount: number): Rgb {
+  return [
+    clampChannel(base[0] * (1 - amount) + target[0] * amount),
+    clampChannel(base[1] * (1 - amount) + target[1] * amount),
+    clampChannel(base[2] * (1 - amount) + target[2] * amount),
+  ];
+}
+
+function rgba(rgb: Rgb, alpha: number): string {
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+}
+
+function luminance(rgb: Rgb): number {
+  const channels = rgb.map((value) => {
+    const normalized = value / 255;
+    return normalized <= 0.03928 ? normalized / 12.92 : Math.pow((normalized + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function applyThemeSettings(settings: BrowserSettings): void {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', settings.theme);
+  root.style.colorScheme = settings.theme;
+
+  const accent = colorToRgb(settings.accentColor);
+  if (accent) {
+    const accentHex = String(settings.accentColor).trim().toLowerCase();
+    root.style.setProperty('--accent-warm', accentHex);
+    root.style.setProperty('--user-accent', accentHex);
+    root.style.setProperty('--user-accent-rgb', accent.join(', '));
+  } else {
+    ACCENT_PROPERTIES.forEach((property) => root.style.removeProperty(property));
+  }
+
+  const background = colorToRgb(settings.backgroundColor);
+  if (!background) {
+    BACKGROUND_PROPERTIES.forEach((property) => root.style.removeProperty(property));
+    return;
+  }
+
+  const lightBackground = luminance(background) > 0.42;
+  const chromeBase = lightBackground ? mixRgb(background, [0, 0, 0], 0.06) : mixRgb(background, [255, 255, 255], 0.08);
+  const surfaceBase = lightBackground ? mixRgb(background, [0, 0, 0], 0.1) : mixRgb(background, [255, 255, 255], 0.18);
+  const elevatedBase = lightBackground ? mixRgb(background, [255, 255, 255], 0.35) : mixRgb(background, [255, 255, 255], 0.06);
+
+  const tokens: Record<(typeof BACKGROUND_PROPERTIES)[number], string> = {
+    '--bg-canvas': String(settings.backgroundColor).trim().toLowerCase(),
+    '--bg-canvas-glass': rgba(background, 0.72),
+    '--bg-chrome': rgba(chromeBase, 0.96),
+    '--bg-chrome-glass': rgba(chromeBase, 0.62),
+    '--bg-surface': rgba(surfaceBase, 0.55),
+    '--bg-surface-hover': lightBackground ? 'rgba(23, 24, 23, 0.12)' : 'rgba(255, 255, 255, 0.14)',
+    '--bg-elevated': rgba(elevatedBase, 0.9),
+    '--bg-tab-active': rgba(surfaceBase, 0.68),
+    '--text-primary': lightBackground ? '#171817' : '#E8E7E2',
+    '--text-secondary': lightBackground ? '#343532' : '#B8B8B3',
+    '--text-muted': '#777873',
+    '--border-hairline': lightBackground ? 'rgba(23, 24, 23, 0.14)' : 'rgba(232, 231, 226, 0.14)',
+    '--border-strong': lightBackground ? 'rgba(23, 24, 23, 0.28)' : 'rgba(232, 231, 226, 0.26)',
+    '--shadow-glass': lightBackground ? '0 20px 50px rgba(23, 24, 23, 0.16)' : '0 20px 50px rgba(9, 10, 9, 0.55)',
+  };
+
+  BACKGROUND_PROPERTIES.forEach((property) => root.style.setProperty(property, tokens[property]));
+}
+
 const DEFAULT_SETTINGS: BrowserSettings = {
   theme: 'dark',
+  accentColor: '',
+  backgroundColor: '',
   transparencyEnabled: true,
   windowOpacity: 0.94,
   backdropMaterial: 'acrylic',
@@ -110,9 +213,8 @@ export const App: React.FC = () => {
 
   // Drive the CSS variable layer. Without this attribute every theme token is undefined.
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', settings.theme);
-    document.documentElement.style.colorScheme = settings.theme;
-  }, [settings.theme]);
+    applyThemeSettings(settings);
+  }, [settings.theme, settings.accentColor, settings.backgroundColor]);
 
   const applyUpdateStatus = (status: any) => {
     setUpdateStatus(status);
@@ -158,6 +260,7 @@ export const App: React.FC = () => {
     window.aether.adblock?.getState?.().then((next: AdBlockSnapshot) => setShield(next));
     const unsubMini = window.aether.miniPlayer?.onStateChange?.((next: MiniPlayerState) => setMiniState(next));
     const unsubUpdate = window.aether.update?.onStateChange?.(applyUpdateStatus);
+    const unsubSettings = window.aether.browser?.onSettingsChanged?.((next: BrowserSettings) => setSettings(next));
     const unsubShortcut = window.aether.browser.onShortcut((action: string) => {
       if (action === 'focus-url') urlInputRef.current?.focus();
       else if (action === 'toggle-attendent') setAttendentOpen((v) => !v);
@@ -181,6 +284,7 @@ export const App: React.FC = () => {
       unsubTabs?.();
       unsubWin?.();
       unsubDl?.();
+      unsubSettings?.();
       unsubShortcut?.();
       unsubShield?.();
       unsubMini?.();

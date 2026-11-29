@@ -131,10 +131,50 @@ const HOOK = `(() => {
     )
     .slice(0, 6);
 
+  const themeRes = await c.send('Runtime.evaluate', {
+    expression: `(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const initial = await window.aether.browser.getSettings();
+      await window.aether.browser.updateSettings({ theme: 'dark', accentColor: '#7FB3FF', backgroundColor: '#101820' });
+      await wait(300);
+      const rootStyle = getComputedStyle(document.documentElement);
+      const shell = document.querySelector('.aether-shell');
+      const result = {
+        accent: rootStyle.getPropertyValue('--accent-warm').trim().toLowerCase(),
+        canvas: rootStyle.getPropertyValue('--bg-canvas').trim().toLowerCase(),
+        shellBg: shell ? getComputedStyle(shell).backgroundColor : null,
+        textColor: getComputedStyle(document.body).color,
+      };
+      await window.aether.browser.updateSettings({
+        theme: initial.theme || 'dark',
+        accentColor: initial.accentColor || '',
+        backgroundColor: initial.backgroundColor || '',
+      });
+      await wait(200);
+      return result;
+    })()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (themeRes.exceptionDetails) {
+    throw new Error(themeRes.exceptionDetails.exception?.description || themeRes.exceptionDetails.text);
+  }
+  const themeValue = themeRes.result.value;
+  const themeOk =
+    themeValue.accent === '#7fb3ff' &&
+    themeValue.canvas === '#101820' &&
+    themeValue.shellBg === 'rgba(16, 24, 32, 0.72)' &&
+    themeValue.textColor === 'rgb(232, 231, 226)';
+
   const shot = await c.send('Page.captureScreenshot', { format: 'png' });
   require('fs').writeFileSync(path.join(root, 'smoke-live.png'), Buffer.from(shot.data, 'base64'));
 
-  console.log('VERIFY_RESULT ' + JSON.stringify({ ok: true, value: evalRes.result.value, cdpErrors }));
+  console.log('VERIFY_RESULT ' + JSON.stringify({
+    ok: !evalRes.exceptionDetails && (evalRes.result.value.errors || []).length === 0 && cdpErrors.length === 0 && themeOk,
+    value: evalRes.result.value,
+    themeCheck: { ...themeValue, ok: themeOk },
+    cdpErrors,
+  }));
 
   ws.close();
   try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: 'ignore' }); } catch {}

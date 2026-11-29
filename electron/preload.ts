@@ -111,6 +111,11 @@ const api = {
   browser: {
     getSettings: () => ipcRenderer.invoke('settings:get'),
     updateSettings: (patch: Record<string, any>) => ipcRenderer.invoke('settings:update', patch),
+    onSettingsChanged: (cb: (settings: any) => void) => {
+      const listener = (_: unknown, settings: any) => cb(settings);
+      ipcRenderer.on('settings:changed', listener);
+      return () => ipcRenderer.removeListener('settings:changed', listener);
+    },
     getBookmarks: () => ipcRenderer.invoke('bookmarks:list'),
     addBookmark: (item: { title: string; url: string; favicon?: string; folder?: string }) =>
       ipcRenderer.invoke('bookmarks:add', item),

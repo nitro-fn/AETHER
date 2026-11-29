@@ -32,6 +32,10 @@ npm run verify:extensions
 
 `verify:ai` clears external credentials, boots the real app, and drives Attendent through the preload bridge to confirm Aether Core answers without an API key, calculates, explains concepts, handles questions outside its fact base, blocks cheat requests, blocks roleplay requests, and gives page-context guidance. `verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, and discard. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
 
+## Appearance
+
+`Settings → Appearance & Theme` sets the accent color and browser background independently of dark/light mode. Accent swatches and a color picker write `accentColor`; background swatches and a color picker write `backgroundColor`. A custom canvas derives chrome, surface, border, shadow, and text tokens from its luminance so light and dark custom backgrounds stay readable. `Reset theme colors` clears both overrides and restores the current theme defaults.
+
 ## Performance profile
 
 `Optimize Browser` persists a low-overhead settings profile, applies Chromium launch switches, and cold-restarts the app. Idle tabs hibernate after 90 seconds, tab broadcasts are coalesced, ad-block statistics flush is throttled, and desktop clock updates are reduced to 15-second intervals. `Restore standard profile` reverses the profile and restarts again.

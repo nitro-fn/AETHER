@@ -64,6 +64,34 @@ interface AetherSearchConfigView {
   apiKeyMasked: string;
 }
 
+interface ColorSwatch {
+  label: string;
+  value: string;
+}
+
+const THEME_COLOR_DEFAULTS: Record<BrowserSettings['theme'], { accent: string; background: string }> = {
+  dark: { accent: '#D6CFC1', background: '#090A09' },
+  light: { accent: '#343532', background: '#E8E7E2' },
+};
+
+const ACCENT_SWATCHES: ColorSwatch[] = [
+  { label: 'Violet', value: '#C6B8FF' },
+  { label: 'Blue', value: '#7FB3FF' },
+  { label: 'Cyan', value: '#75E0D0' },
+  { label: 'Green', value: '#8FE2A0' },
+  { label: 'Gold', value: '#F2C879' },
+  { label: 'Rose', value: '#FF9FB6' },
+];
+
+const BACKGROUND_SWATCHES: ColorSwatch[] = [
+  { label: 'Carbon', value: '#090A09' },
+  { label: 'Graphite', value: '#171817' },
+  { label: 'Slate', value: '#101820' },
+  { label: 'Midnight', value: '#0B1526' },
+  { label: 'Titanium', value: '#E8E7E2' },
+  { label: 'Paper', value: '#F3F0E9' },
+];
+
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   initialSection = 'appearance',
   settings,
@@ -383,7 +411,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       {/* Settings Content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '32px 44px', maxWidth: 820 }}>
         {section === 'appearance' && (
-          <SectionBlock title="Appearance & Industrial Theme" subtitle="Strict monochromatic titanium & carbon system.">
+          <SectionBlock title="Appearance & Industrial Theme" subtitle="Carbon dark, titanium light, and custom accent/canvas colors.">
             <SettingRow label="Color Theme" description="Switch smoothly between Carbon Dark and Titanium Light.">
               <div style={{ display: 'flex', gap: 8 }}>
                 {(['dark', 'light'] as const).map((t) => (
@@ -402,6 +430,34 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 ))}
               </div>
             </SettingRow>
+
+            <ColorSettingRow
+              label="Accent Color"
+              description="Colors active tabs, secure indicators, bookmarks, badges, and highlights."
+              value={settings.accentColor}
+              fallback={THEME_COLOR_DEFAULTS[settings.theme].accent}
+              swatches={ACCENT_SWATCHES}
+              onChange={(accentColor) => onUpdateSettings({ accentColor })}
+            />
+
+            <ColorSettingRow
+              label="Background Color"
+              description="Sets the browser canvas and derives readable chrome, surface, and text tokens from it."
+              value={settings.backgroundColor}
+              fallback={THEME_COLOR_DEFAULTS[settings.theme].background}
+              swatches={BACKGROUND_SWATCHES}
+              onChange={(backgroundColor) => onUpdateSettings({ backgroundColor })}
+            />
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                className="pill-btn"
+                onClick={() => onUpdateSettings({ accentColor: '', backgroundColor: '' })}
+                title="Return both colors to the current theme defaults"
+              >
+                Reset theme colors
+              </button>
+            </div>
           </SectionBlock>
         )}
 
@@ -1105,6 +1161,70 @@ const SettingRow: React.FC<{ label: string; description: string; children: React
     {children}
   </div>
 );
+
+const ColorSettingRow: React.FC<{
+  label: string;
+  description: string;
+  value: string;
+  fallback: string;
+  swatches: ColorSwatch[];
+  onChange: (value: string) => void;
+}> = ({ label, description, value, fallback, swatches, onChange }) => {
+  const selected = (value || fallback).toLowerCase();
+  return (
+    <SettingRow label={label} description={description}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 7, maxWidth: 470 }}>
+        <input
+          type="color"
+          aria-label={`${label} custom color`}
+          value={selected}
+          onChange={(e) => onChange(e.target.value.toLowerCase())}
+          style={{
+            width: 34,
+            height: 28,
+            padding: 0,
+            border: '1px solid var(--border-strong)',
+            borderRadius: 8,
+            background: 'transparent',
+            cursor: 'pointer',
+          }}
+        />
+        <span style={{ fontSize: 10.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+          {selected.toUpperCase()}
+        </span>
+        {swatches.map((swatch) => {
+          const active = value.toLowerCase() === swatch.value.toLowerCase();
+          return (
+            <button
+              key={swatch.value}
+              type="button"
+              className="icon-btn"
+              title={swatch.label}
+              aria-label={`${label} ${swatch.label}`}
+              onClick={() => onChange(swatch.value.toLowerCase())}
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: '50%',
+                background: swatch.value,
+                border: active ? '2px solid var(--text-primary)' : '1px solid var(--border-strong)',
+              }}
+            />
+          );
+        })}
+        <button
+          type="button"
+          className="pill-btn"
+          onClick={() => onChange('')}
+          title="Use the accent and canvas colors built into the current theme"
+          style={{ fontSize: 10.5, padding: '5px 9px' }}
+        >
+          Theme default
+        </button>
+      </div>
+    </SettingRow>
+  );
+};
 
 const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void }> = ({ checked, onChange }) => (
   <button

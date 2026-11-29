@@ -4,6 +4,8 @@ import * as path from 'path';
 
 export interface BrowserSettings {
   theme: 'dark' | 'light';
+  accentColor: string;
+  backgroundColor: string;
   transparencyEnabled: boolean;
   windowOpacity: number; // 0.35 to 1.0
   backdropMaterial: 'acrylic' | 'mica' | 'tabbed' | 'none';
@@ -254,8 +256,15 @@ function normalizeUpdate(input: any): UpdatePreferences {
   };
 }
 
+function normalizeThemeColor(input: any): string {
+  const value = typeof input === 'string' ? input.trim().toLowerCase() : '';
+  return /^#[0-9a-f]{6}$/.test(value) ? value : '';
+}
+
 const DEFAULT_SETTINGS: BrowserSettings = {
   theme: 'dark',
+  accentColor: '',
+  backgroundColor: '',
   transparencyEnabled: true,
   windowOpacity: 0.94,
   backdropMaterial: 'acrylic',
@@ -331,6 +340,8 @@ class PersistentStore {
             )
               ? parsed.settings.searchEngine
               : DEFAULT_SETTINGS.searchEngine,
+            accentColor: normalizeThemeColor(parsed.settings?.accentColor),
+            backgroundColor: normalizeThemeColor(parsed.settings?.backgroundColor),
             performanceMode: parsed.settings?.performanceMode === true,
           },
           aiConfig: normalizeAIConfig(parsed.aiConfig),
@@ -380,7 +391,10 @@ class PersistentStore {
   }
 
   updateSettings(patch: Partial<BrowserSettings>): BrowserSettings {
-    this.data.settings = { ...this.data.settings, ...patch };
+    const safePatch: Partial<BrowserSettings> = { ...patch };
+    if ('accentColor' in safePatch) safePatch.accentColor = normalizeThemeColor(safePatch.accentColor);
+    if ('backgroundColor' in safePatch) safePatch.backgroundColor = normalizeThemeColor(safePatch.backgroundColor);
+    this.data.settings = { ...this.data.settings, ...safePatch };
     this.save();
     return this.data.settings;
   }

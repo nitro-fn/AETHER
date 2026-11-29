@@ -9,6 +9,8 @@ const tabId = 'tab_smoke_1';
 
 const settings = {
   theme: 'dark',
+  accentColor: '',
+  backgroundColor: '',
   transparencyEnabled: true,
   windowOpacity: 0.94,
   backdropMaterial: 'acrylic',

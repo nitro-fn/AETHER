@@ -307,7 +307,13 @@ function registerIpcHandlers() {
 
   // Settings & Browser data
   ipcMain.handle('settings:get', () => store.getSettings());
-  ipcMain.handle('settings:update', (_ev, patch) => store.updateSettings(patch));
+  ipcMain.handle('settings:update', (_ev, patch) => {
+    const settings = store.updateSettings(patch);
+    BrowserWindow.getAllWindows().forEach((win) => {
+      if (!win.isDestroyed()) win.webContents.send('settings:changed', settings);
+    });
+    return settings;
+  });
   ipcMain.handle('bookmarks:list', () => store.getBookmarks());
   ipcMain.handle('bookmarks:add', (_ev, item) => store.addBookmark(item));
   ipcMain.handle('bookmarks:remove', (_ev, id) => store.removeBookmark(id));
