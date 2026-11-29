@@ -1,4 +1,4 @@
-// End-to-end verification for the Aether self-updater.
+// End-to-end verification for the Aether self-updater and startup prompt.
 // Serves a local release feed and installer, then drives the real preload bridge.
 const fs = require('fs');
 const http = require('http');
@@ -93,12 +93,9 @@ function cdp(ws) {
 }
 
 let child;
+let ws;
 
-(async () => {
-  fs.rmSync(userData, { recursive: true, force: true });
-  fs.mkdirSync(userData, { recursive: true });
-  await listen();
-
+async function launchApp({ autoCheck = false } = {}) {
   child = spawn(electronBin, ['.', `--remote-debugging-port=${PORT}`, `--user-data-dir="${userData}"`], {
     cwd: root,
     shell: true,
@@ -106,7 +103,7 @@ let child;
     env: {
       ...process.env,
       AETHER_UPDATE_FEED_URL: `http://127.0.0.1:${FEED_PORT}/feed.json`,
-      AETHER_UPDATE_AUTO_CHECK: '0',
+      AETHER_UPDATE_AUTO_CHECK: autoCheck ? '1' : '0',
     },
   });
   const logs = [];
@@ -116,13 +113,45 @@ let child;
   const target = await getTarget();
   if (!target) throw new Error('no devtools target. ' + logs.join('').slice(-1200));
 
-  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     ws.addEventListener('open', resolve, { once: true });
     ws.addEventListener('error', reject, { once: true });
   });
   const client = cdp(ws);
   await client.send('Runtime.enable');
+  const ready = await client.send('Runtime.evaluate', {
+    expression: `(async () => {
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      for (let i = 0; i < 40; i += 1) {
+        if (window.aether && window.aether.update && document.querySelector('.aether-shell')) return true;
+        await sleep(200);
+      }
+      return false;
+    })()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (ready.result.value !== true) throw new Error('renderer did not initialize the update bridge');
+  return client;
+}
+
+async function closeApp() {
+  try { ws?.close(); } catch { }
+  try {
+    if (child && child.pid) execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: 'ignore' });
+  } catch { }
+  child = undefined;
+  ws = undefined;
+  await sleep(800);
+}
+
+(async () => {
+  fs.rmSync(userData, { recursive: true, force: true });
+  fs.mkdirSync(userData, { recursive: true });
+  await listen();
+
+  const client = await launchApp({ autoCheck: false });
 
   const result = await client.send('Runtime.evaluate', {
     expression: `(async () => {
@@ -133,10 +162,12 @@ let child;
       const initial = await api.status();
       const checked = await api.check();
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const text = () => document.body.innerText.replace(/\\s+/g, ' ');
+      const rawText = () => document.body.innerText.replace(/\\s+/g, ' ');
+      const text = () => rawText().toLowerCase();
       const labels = () => [...document.querySelectorAll('button')].map((b) => (b.textContent || '').trim());
       const promptUi = {
-        visible: text().includes('AETHER ${VERSION} is ready'),
+        visible: text().includes('update the app'),
+        versionLine: rawText().includes('AETHER ${VERSION} is ready'),
         ignore: labels().includes('Ignore'),
         updateNow: labels().includes('Update now'),
       };
@@ -144,7 +175,7 @@ let child;
         .find((b) => (b.textContent || '').trim() === 'Ignore');
       if (ignoreButton) ignoreButton.click();
       await new Promise((resolve) => setTimeout(resolve, 150));
-      const afterIgnoreVisible = text().includes('AETHER ${VERSION} is ready');
+      const afterIgnoreVisible = text().includes('update the app');
       const statusAfterIgnore = await api.status();
       const downloaded = await api.download();
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -178,7 +209,7 @@ let child;
   if (value.checkedState !== 'available') throw new Error('check did not find available update: ' + JSON.stringify(value));
   if (value.checkedVersion !== VERSION) throw new Error('wrong update version: ' + value.checkedVersion);
   if (!value.checkedHashVerified) throw new Error('checksum metadata missing');
-  if (!value.promptUi || !value.promptUi.visible || !value.promptUi.ignore || !value.promptUi.updateNow) {
+  if (!value.promptUi || !value.promptUi.visible || !value.promptUi.versionLine || !value.promptUi.ignore || !value.promptUi.updateNow) {
     throw new Error('startup update notification missing: ' + JSON.stringify(value.promptUi));
   }
   if (value.afterIgnoreVisible) throw new Error('Ignore did not dismiss the notification');
@@ -186,7 +217,8 @@ let child;
   if (value.downloadState !== 'downloaded') throw new Error('download failed: ' + JSON.stringify(value));
   if (value.downloadProgress !== 100) throw new Error('download progress did not reach 100');
   if (!value.downloadedPath) throw new Error('downloaded path missing');
-  if (!value.eventStates.includes('checking') || !value.eventStates.includes('downloading') || !value.eventStates.includes('downloaded')) {
+  if (!value.eventStates.includes('checking') || !value.eventStates.includes('available') ||
+      !value.eventStates.includes('downloading') || !value.eventStates.includes('downloaded')) {
     throw new Error('missing update state events: ' + JSON.stringify(value.eventStates));
   }
   if (!fs.existsSync(value.downloadedPath)) throw new Error('downloaded installer missing before discard');
@@ -203,20 +235,63 @@ let child;
     .filter((entry) => entry.isFile() && (entry.name === `${VERSION}-${INSTALLER_NAME}` || entry.name.endsWith('.part')));
   if (stagedLeftovers.length) throw new Error('discard left staged files: ' + stagedLeftovers.map((e) => e.name).join(', '));
 
+  await closeApp();
+
+  const reopenedClient = await launchApp({ autoCheck: true });
+  const reopenedResult = await reopenedClient.send('Runtime.evaluate', {
+    expression: `(async () => {
+      const api = window.aether && window.aether.update;
+      if (!api) return { ok: false, reason: 'missing update bridge' };
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      let status = await api.status();
+      for (let i = 0; i < 30 && status.state !== 'available'; i += 1) {
+        await sleep(300);
+        status = await api.status();
+      }
+      const rawText = () => document.body.innerText.replace(/\\s+/g, ' ');
+      return {
+        ok: true,
+        state: status.state,
+        autoCheck: status.autoCheck,
+        promptVisible: rawText().toLowerCase().includes('update the app'),
+        versionLine: rawText().includes('AETHER ${VERSION} is ready'),
+        skippedVersion: status.skippedVersion,
+        error: status.error,
+      };
+    })()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+
+  const reopened = reopenedResult.result.value;
+  if (!reopened || !reopened.ok) throw new Error(JSON.stringify(reopened || reopenedResult));
+  if (reopened.state !== 'available') throw new Error('startup check did not find update on reopen: ' + JSON.stringify(reopened));
+  if (reopened.autoCheck !== true) throw new Error('auto-check was not restored on reopen');
+  if (!reopened.promptVisible || !reopened.versionLine) throw new Error('startup prompt did not reappear after reopen: ' + JSON.stringify(reopened));
+  if (reopened.skippedVersion) throw new Error('reopen inherited a skipped version: ' + reopened.skippedVersion);
+
   console.log('UPDATE_RESULT ' + JSON.stringify({
     ok: true,
     version: VERSION,
     checksum: sha256,
     states: value.eventStates,
     downloadedPath: value.downloadedPath,
+    reopenedPrompt: {
+      state: reopened.state,
+      autoCheck: reopened.autoCheck,
+      promptVisible: reopened.promptVisible,
+      skippedVersion: reopened.skippedVersion,
+    },
   }));
 
-  ws.close();
+  await closeApp();
 })().catch((error) => {
   console.log('UPDATE_RESULT ' + JSON.stringify({ ok: false, reason: String(error) }));
   process.exitCode = 1;
 }).finally(() => {
-  try { if (child && child.pid) execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: 'ignore' }); } catch { }
   server.close();
-  setTimeout(() => process.exit(process.exitCode || 0), 150);
+  setTimeout(async () => {
+    await closeApp();
+    process.exit(process.exitCode || 0);
+  }, 150);
 });

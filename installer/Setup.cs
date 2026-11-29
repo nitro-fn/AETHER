@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 static class Program
 {
-    public const string Version = "1.0.1";
+    public const string Version = "1.0.2";
     public const string AppName = "AETHER";
 
     [DllImport("user32.dll")]

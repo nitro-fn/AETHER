@@ -24,6 +24,8 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
 
   return (
     <div
+      role="status"
+      aria-live="polite"
       style={{
         position: 'absolute',
         inset: 0,
@@ -92,10 +94,10 @@ export const UpdateNotification: React.FC<UpdateNotificationProps> = ({
         </div>
 
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-          AETHER {version} is ready
+          update the app
         </div>
         <div style={{ fontSize: 12, lineHeight: 1.6, color: 'var(--text-secondary)' }}>
-          Download the SHA-256 verified installer from GitHub and restart to finish updating.
+          AETHER {version} is ready. Download the SHA-256 verified installer from GitHub and restart to finish updating.
         </div>
 
         {notes && (
