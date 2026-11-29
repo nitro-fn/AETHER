@@ -18,7 +18,8 @@
     "verify:perf": "node scripts/verify-perf.cjs",
     "verify:default": "node scripts/verify-default-browser.cjs",
     "verify:installed": "node scripts/verify-installed.cjs",
-    "build:installer": "npm run build && node scripts/build-installer.cjs"
+    "build:installer": "npm run build && node scripts/build-installer.cjs",
+    "build:ios": "npm run build && bash scripts/build-ios.sh"
   },
   "dependencies": {
     "lucide-react": "^0.460.0",

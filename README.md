@@ -47,6 +47,19 @@ Installer switches:
 - `/default-browser-status` — prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
 - `/uninstall <dir> [/silent]` — remove shortcuts, registry entries, and schedule directory cleanup.
 
+## iOS / iPhone
+
+`ios/AetherIOS.xcodeproj` is a native SwiftUI + WebKit browser target. iOS does not run the Electron engine, so this target preserves the Aether shell and core browsing path through Apple's required WebKit engine.
+
+Build an IPA on macOS with Xcode and an Apple Developer team:
+
+```bash
+chmod +x scripts/build-ios.sh
+IOS_TEAM_ID=YOUR_TEAM_ID IOS_PROVISIONING_PROFILE="Aether Development" ./scripts/build-ios.sh
+```
+
+The IPA is emitted to `build/ios/ipa/AetherIOS.ipa`. See `ios/README.md` for TestFlight, ad-hoc, and App Store export settings.
+
 ## Third-party notices
 
 `tools/UserChoiceLatestHash.exe` is used by the focused verification script to validate Windows 11 `UserChoiceLatest` hashes. Source and license details are in `tools/THIRD_PARTY_NOTICES.md`.

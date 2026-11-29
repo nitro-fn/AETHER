@@ -18,3 +18,11 @@ mini-player-live.png
 # Locally generated installer artifacts
 Aether-Setup-*.exe
 install-status.txt
+
+# iOS generated artifacts
+ios/AetherIOS/WebAssets/*
+!ios/AetherIOS/WebAssets/.gitkeep
+ios/ExportOptions.generated.plist
+build/ios/
+*.xcarchive
+*.ipa
