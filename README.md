@@ -17,6 +17,7 @@ The installer is emitted to `C:\Users\user\Downloads\Aether-Setup-<version>.exe`
 ```powershell
 npm run verify
 npm run verify:search
+npm run verify:ai
 npm run verify:shield
 npm run verify:cosmetic
 npm run verify:mini
@@ -29,7 +30,7 @@ npm run build:extensions
 npm run verify:extensions
 ```
 
-`verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, and discard. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
+`verify:ai` clears external credentials, boots the real app, and drives Attendent through the preload bridge to confirm Aether Core answers without an API key, calculates, explains concepts, handles questions outside its fact base, blocks cheat requests, blocks roleplay requests, and gives page-context guidance. `verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, and discard. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
 
 ## Performance profile
 
@@ -49,6 +50,12 @@ Installer switches:
 - `/set-default <path-to-Aether.exe>` — refresh registration and open the Windows default-apps page.
 - `/default-browser-status` — prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
 - `/uninstall <dir> [/silent]` — remove shortcuts, registry entries, and schedule directory cleanup.
+
+## Aether Core AI
+
+Attendent runs on **Aether Core** by default. The engine lives in `electron/engine/localAI.ts` and runs entirely in the Electron main process: no API key, account, model download, or network request is needed for normal answers. It handles general explanations, definitions, safe arithmetic, unit conversion, date/time, extractive summarization of page or selected text, open-tab comparison, and writing cleanup through a local knowledge base plus deterministic reasoning handlers.
+
+Cheating requests and roleplay requests are stopped before any provider call. Cheat requests get study or explanation help instead; roleplay requests keep Attendent in its own voice. External Gemini, OpenAI, Anthropic, and OpenAI-compatible providers remain optional overrides in Settings, and a failed remote call falls back to Aether Core.
 
 ## Self-updater
 

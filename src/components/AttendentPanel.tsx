@@ -35,8 +35,8 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
   const [listening, setListening] = useState(false);
 
   const [aiConfig, setAiConfig] = useState({
-    provider: 'auto' as 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom',
-    model: 'auto',
+    provider: 'aether' as 'aether' | 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom',
+    model: 'aether-core-1',
     apiKey: '',
     baseUrl: '',
     hasKey: false,
@@ -84,6 +84,7 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
     messages: [],
     updatedAt: Date.now(),
   };
+  const localMode = aiConfig.provider === 'aether' || (aiConfig.provider === 'auto' && !aiConfig.hasKey);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -288,21 +289,25 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
         />
         <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.16em', marginTop: 2 }}>ATTENDENT</div>
         <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-          {loading ? 'Thinking...' : aiConfig.hasKey || aiConfig.provider === 'custom' ? `${aiConfig.provider} · ${aiConfig.model}` : 'Configure API key to begin'}
+          {loading ? 'Thinking...' : localMode ? 'Aether Core · offline, no key needed' : `${aiConfig.provider} · ${aiConfig.model}`}
         </div>
       </div>
 
       {/* Config View */}
       {showConfig ? (
         <form onSubmit={saveConfig} style={{ flex: 1, padding: 16, display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto' }}>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>AI Provider Configuration</div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>AI Engine Configuration</div>
+          <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            Aether Core is built in and works with no key. External providers are optional overrides.
+          </div>
           <label style={labelStyle}>
-            Provider
+            Engine
             <select
               value={aiConfig.provider}
               onChange={(e) => {
                 const p = e.target.value as any;
                 const defaultModels: Record<string, string> = {
+                  aether: 'aether-core-1',
                   auto: 'auto',
                   gemini: 'gemini-2.5-flash',
                   openai: 'gpt-4o-mini',
@@ -313,6 +318,7 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
               }}
               style={inputStyle}
             >
+              <option value="aether">Aether Core (built in, no API key)</option>
               <option value="auto">Auto-detect from API key</option>
               <option value="gemini">Google Gemini</option>
               <option value="openai">OpenAI</option>
@@ -321,40 +327,44 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
             </select>
           </label>
 
-          <label style={labelStyle}>
-            Model
-            <input
-              value={aiConfig.model}
-              onChange={(e) => setAiConfig({ ...aiConfig, model: e.target.value })}
-              style={inputStyle}
-            />
-          </label>
+          {!localMode && (
+            <>
+              <label style={labelStyle}>
+                Model
+                <input
+                  value={aiConfig.model}
+                  onChange={(e) => setAiConfig({ ...aiConfig, model: e.target.value })}
+                  style={inputStyle}
+                />
+              </label>
 
-          <label style={labelStyle}>
-            API Key {aiConfig.hasKey ? '(Saved — enter new key to replace)' : ''}
-            <input
-              type="password"
-              placeholder="Paste your API key..."
-              value={aiConfig.apiKey}
-              onChange={(e) => setAiConfig({ ...aiConfig, apiKey: e.target.value })}
-              style={inputStyle}
-            />
-          </label>
+              <label style={labelStyle}>
+                API Key {aiConfig.hasKey ? '(Saved — enter new key to replace)' : ''}
+                <input
+                  type="password"
+                  placeholder="Paste your API key..."
+                  value={aiConfig.apiKey}
+                  onChange={(e) => setAiConfig({ ...aiConfig, apiKey: e.target.value })}
+                  style={inputStyle}
+                />
+              </label>
 
-          {(aiConfig.provider === 'custom' || aiConfig.provider === 'auto') && (
-            <label style={labelStyle}>
-              Base URL {aiConfig.provider === 'auto' ? '(optional, for custom endpoints)' : ''}
-              <input
-                placeholder="http://localhost:11434/v1"
-                value={aiConfig.baseUrl}
-                onChange={(e) => setAiConfig({ ...aiConfig, baseUrl: e.target.value })}
-                style={inputStyle}
-              />
-            </label>
+              {(aiConfig.provider === 'custom' || aiConfig.provider === 'auto') && (
+                <label style={labelStyle}>
+                  Base URL {aiConfig.provider === 'auto' ? '(optional, for custom endpoints)' : ''}
+                  <input
+                    placeholder="http://localhost:11434/v1"
+                    value={aiConfig.baseUrl}
+                    onChange={(e) => setAiConfig({ ...aiConfig, baseUrl: e.target.value })}
+                    style={inputStyle}
+                  />
+                </label>
+              )}
+            </>
           )}
 
           <button type="submit" className="pill-btn" style={{ alignSelf: 'flex-start', marginTop: 4 }}>
-            Save & Connect
+            {localMode ? 'Use Aether Core' : 'Save & Connect'}
           </button>
         </form>
       ) : showHistory ? (
@@ -401,12 +411,14 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
             {activeConv.messages.length === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
                 <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.5, marginBottom: 8 }}>
-                  Hi, I'm Attendent. I can summarize this webpage, compare open tabs, explain terms, or help you write.
+                  Hi, I'm Attendent on Aether Core. No API key needed — I can summarize this page, compare open tabs, calculate, explain terms, or help you write.
                 </div>
                 {[
                   'Summarize the current webpage',
                   'Explain the key ideas on this page simply',
                   'Compare information across my open tabs',
+                  'Explain HTTPS simply',
+                  'What is 15% of 200?',
                 ].map((prompt) => (
                   <button
                     key={prompt}
@@ -498,7 +510,7 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Attendent..."
+                placeholder="Ask Aether Core..."
                 style={{
                   flex: 1,
                   background: 'transparent',

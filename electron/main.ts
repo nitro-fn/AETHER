@@ -7,7 +7,7 @@ import { browserFeatures } from './engine/browserFeatures';
 import { adBlocker } from './engine/adBlocker';
 import { createMainWindow } from './engine/windowManager';
 import { miniPlayer } from './engine/miniPlayer';
-import { queryAttendentAI } from './engine/aiService';
+import { queryAttendentAI, resolveAIProvider } from './engine/aiService';
 import { runAetherSearch } from './engine/aetherSearch';
 import {
   applyOptimizationProfile,
@@ -344,9 +344,12 @@ function registerIpcHandlers() {
   // Attendent AI
   ipcMain.handle('ai:config-get', () => {
     const cfg = store.getAIConfig();
+    const activeProvider = resolveAIProvider(cfg);
     return {
       provider: cfg.provider,
-      model: cfg.model,
+      activeProvider,
+      engine: activeProvider === 'aether' ? 'Aether Core' : activeProvider,
+      model: activeProvider === 'aether' && (cfg.model === 'auto' || !cfg.model) ? 'aether-core-1' : cfg.model,
       hasKey: Boolean(cfg.apiKey),
       apiKeyMasked: cfg.apiKey ? `${cfg.apiKey.slice(0, 4)}••••${cfg.apiKey.slice(-4)}` : '',
       baseUrl: cfg.baseUrl,

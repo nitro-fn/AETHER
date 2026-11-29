@@ -179,7 +179,7 @@ const api = {
     deleteConversation: (id: string) => ipcRenderer.invoke('ai:conversation-delete', id),
     getConfig: () => ipcRenderer.invoke('ai:config-get'),
     setConfig: (config: {
-      provider: 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom';
+      provider: 'aether' | 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom';
       model: string;
       apiKey: string;
       baseUrl?: string;

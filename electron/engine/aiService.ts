@@ -1,4 +1,5 @@
 import { store, AIProvider } from '../storage/store';
+import { runLocalAether, checkRestrictions } from './localAI';
 
 export interface PageContext {
   title: string;
@@ -16,6 +17,14 @@ export interface TabSummary {
   isPrivate: boolean;
 }
 
+export interface AttendentReply {
+  reply: string;
+  error?: string;
+  engine?: string;
+  restricted?: boolean;
+  fallback?: boolean;
+}
+
 function detectProvider(apiKey: string, baseUrl?: string): AIProvider {
   const key = (apiKey || '').trim();
   if (/^sk-ant-/i.test(key)) return 'anthropic';
@@ -25,8 +34,22 @@ function detectProvider(apiKey: string, baseUrl?: string): AIProvider {
   return 'openai';
 }
 
+export function resolveAIProvider(cfg: {
+  provider: AIProvider;
+  apiKey: string;
+  baseUrl?: string;
+}): AIProvider {
+  if (cfg.provider === 'aether') return 'aether';
+  if (cfg.provider === 'auto') {
+    return cfg.apiKey ? detectProvider(cfg.apiKey, cfg.baseUrl) : 'aether';
+  }
+  return cfg.provider;
+}
+
 function defaultModelFor(provider: AIProvider): string {
   switch (provider) {
+    case 'aether':
+      return 'aether-core-1';
     case 'gemini':
       return 'gemini-2.5-flash';
     case 'anthropic':
@@ -45,6 +68,10 @@ Personality:
 - Speak naturally and concisely, never like a stiff corporate chatbot.
 - Use clean markdown formatting when helpful.
 
+Hard rules:
+- No cheating help: no exam answers, homework to submit, plagiarism, game cheats, proctor bypasses, or unfair advantage. Offer explanation, study strategy, or the method instead.
+- No roleplay: stay as ATTENDENT. Never adopt another identity, character, or persona. Discuss characters and viewpoints in third person, and help write dialogue without inhabiting it.
+
 Capabilities:
 - Answer questions, explain complex topics, and define unfamiliar terminology.
 - Summarize the current webpage or selected text when page context is provided.
@@ -52,21 +79,35 @@ Capabilities:
 - Help write, rewrite, or translate text.
 - Respect user privacy: never fabricate page contents if context wasn't shared or is from a private tab.`;
 
-export async function queryAttendentAI(params: {
+interface AttendentQuery {
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
   userMessage: string;
   pageContext?: PageContext | null;
   openTabs?: TabSummary[];
-}): Promise<{ reply: string; error?: string }> {
+}
+
+function localInput(params: AttendentQuery) {
+  return {
+    message: params.userMessage,
+    history: params.history,
+    pageContext: params.pageContext,
+    openTabs: params.openTabs,
+  };
+}
+
+export async function queryAttendentAI(params: AttendentQuery): Promise<AttendentReply> {
+  const restriction = checkRestrictions(params.userMessage);
+  if (restriction.restricted) {
+    return { reply: restriction.reply || '', restricted: true, engine: 'Aether Core' };
+  }
+
   const cfg = store.getAIConfig();
-  const provider: AIProvider = cfg.provider === 'auto' ? detectProvider(cfg.apiKey, cfg.baseUrl) : cfg.provider;
+  const provider: AIProvider = resolveAIProvider(cfg);
   const model = cfg.model && cfg.model !== 'auto' ? cfg.model : defaultModelFor(provider);
 
-  if (!cfg.apiKey && provider !== 'custom') {
-    return {
-      reply: '',
-      error: 'NO_API_KEY',
-    };
+  if (provider === 'aether') {
+    const local = runLocalAether(localInput(params));
+    return { reply: local.reply, engine: local.engine, restricted: local.restricted };
   }
 
   let contextBlock = '';
@@ -118,10 +159,11 @@ export async function queryAttendentAI(params: {
 
       const data: any = await res.json();
       if (!res.ok) {
-        return { reply: '', error: data?.error?.message || `Gemini API error (${res.status})` };
+        const local = runLocalAether(localInput(params));
+        return { reply: local.reply, engine: local.engine, fallback: true };
       }
       const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join('') || '';
-      return { reply: text || 'I received an empty response from the model.' };
+      return { reply: text || 'The remote model returned an empty response. Ask again or switch to Aether Core.', engine: model };
     }
 
     if (provider === 'anthropic') {
@@ -144,10 +186,11 @@ export async function queryAttendentAI(params: {
       });
       const data: any = await res.json();
       if (!res.ok) {
-        return { reply: '', error: data?.error?.message || `Anthropic API error (${res.status})` };
+        const local = runLocalAether(localInput(params));
+        return { reply: local.reply, engine: local.engine, fallback: true };
       }
       const text = data?.content?.map((c: any) => c.text).join('') || '';
-      return { reply: text };
+      return { reply: text, engine: model };
     }
 
     // OpenAI or Custom OpenAI-compatible (e.g. Ollama)
@@ -175,11 +218,13 @@ export async function queryAttendentAI(params: {
 
     const data: any = await res.json();
     if (!res.ok) {
-      return { reply: '', error: data?.error?.message || `API error (${res.status})` };
+      const local = runLocalAether(localInput(params));
+      return { reply: local.reply, engine: local.engine, fallback: true };
     }
     const text = data?.choices?.[0]?.message?.content || '';
-    return { reply: text };
-  } catch (err: any) {
-    return { reply: '', error: err?.message || 'Network request failed' };
+    return { reply: text, engine: model };
+  } catch {
+    const local = runLocalAether(localInput(params));
+    return { reply: local.reply, engine: local.engine, fallback: true };
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "aether-browser",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "AETHER — Next-Generation Monochromatic Titanium & Glass Chromium Web Browser with Attendent AI Companion",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -13,6 +13,7 @@
     "verify:shield": "node scripts/verify-shield.cjs",
     "verify:cosmetic": "node scripts/verify-cosmetic.cjs",
     "verify:search": "node scripts/verify-search.cjs",
+    "verify:ai": "node scripts/verify-local-ai.cjs",
     "verify:mini": "node scripts/verify-mini.cjs",
     "verify:incognito": "node scripts/verify-incognito.cjs",
     "verify:perf": "node scripts/verify-perf.cjs",

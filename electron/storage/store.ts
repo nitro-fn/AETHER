@@ -79,7 +79,7 @@ export interface PasswordEntry {
   updatedAt: number;
 }
 
-export type AIProvider = 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom';
+export type AIProvider = 'aether' | 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom';
 
 export interface AIConfig {
   provider: AIProvider;
@@ -197,7 +197,7 @@ function normalizeAdBlock(input: any): AdBlockState {
   };
 }
 
-const AI_PROVIDERS: AIProvider[] = ['auto', 'gemini', 'openai', 'anthropic', 'custom'];
+const AI_PROVIDERS: AIProvider[] = ['aether', 'auto', 'gemini', 'openai', 'anthropic', 'custom'];
 
 function normalizeAIConfig(input: any): AIConfig {
   const src = input && typeof input === 'object' ? input : {};
@@ -210,8 +210,8 @@ function normalizeAIConfig(input: any): AIConfig {
 }
 
 const DEFAULT_DATA_FALLBACK_AI: AIConfig = {
-  provider: 'auto',
-  model: 'auto',
+  provider: 'aether',
+  model: 'aether-core-1',
   encryptedApiKey: '',
   baseUrl: '',
 };
@@ -293,8 +293,8 @@ const DEFAULT_DATA: StoreData = {
   permissions: {},
   passwords: [],
   aiConfig: {
-    provider: 'auto',
-    model: 'auto',
+    provider: 'aether',
+    model: 'aether-core-1',
     encryptedApiKey: '',
     baseUrl: '',
   },

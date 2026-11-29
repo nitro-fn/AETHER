@@ -45,7 +45,7 @@ interface SettingsPageProps {
   onRemoveExtension: (id: string) => void;
 }
 
-type AIProviderSetting = 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom';
+type AIProviderSetting = 'aether' | 'auto' | 'gemini' | 'openai' | 'anthropic' | 'custom';
 
 interface AIConfigView {
   provider: AIProviderSetting;
@@ -81,8 +81,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [newPw, setNewPw] = useState({ origin: '', username: '', password: '' });
   const [cacheNotice, setCacheNotice] = useState('');
   const [aiConfig, setAiConfig] = useState<AIConfigView>({
-    provider: 'auto',
-    model: 'auto',
+    provider: 'aether',
+    model: 'aether-core-1',
     apiKey: '',
     baseUrl: '',
     hasKey: false,
@@ -189,7 +189,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         ? `${aiConfig.apiKey.slice(0, 4)}••••${aiConfig.apiKey.slice(-4)}`
         : aiConfig.apiKeyMasked,
     });
-    flashNotice(setAiNotice, 'Attendent credentials saved locally.');
+    flashNotice(
+      setAiNotice,
+      aiConfig.provider === 'aether' ? 'Aether Core is active locally. No API key required.' : 'External Attendent provider saved locally.'
+    );
   };
 
   const saveSearchConfig = async (e: React.FormEvent) => {
@@ -312,6 +315,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     const tag = updateStatus?.update?.tag;
     if (tag) window.aether.tabs.create({ url: `https://github.com/nitro-fn/AETHER/releases/tag/${encodeURIComponent(tag)}` });
   };
+
+  const localEngine = aiConfig.provider === 'aether' || (aiConfig.provider === 'auto' && !aiConfig.hasKey);
 
   const formatBytes = (bytes: number | null) => {
     if (!bytes || bytes <= 0) return 'size unknown';
@@ -522,23 +527,29 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 Attendent & Aether Search
               </h2>
               <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                Connect any Attendent API key and the Google Programmable Search credentials that power Aether Search.
-                Keys are encrypted with Windows SafeStorage before they touch disk.
+                Attendent runs on Aether Core by default: a local engine with no API key, account, or model download.
+                External providers and Google Programmable Search credentials are optional overrides and are encrypted with Windows SafeStorage.
               </p>
             </div>
 
             <form onSubmit={saveAIConfig} style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={cardHeading}>
-                <Sparkles size={15} /> ATTENDENT API
+                <Sparkles size={15} /> ATTENDENT / AETHER CORE
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                {localEngine
+                  ? 'Aether Core is active locally. It answers questions, calculates, summarizes page context, and compares tabs with no key or network call.'
+                  : 'An external provider is active. If the connection fails, Aether Core answers locally as a fallback.'}
               </div>
               <div style={gridStyle}>
                 <label style={fieldLabelStyle}>
-                  Provider
+                  Engine
                   <select
                     value={aiConfig.provider}
                     onChange={(e) => {
                       const p = e.target.value as AIProviderSetting;
                       const defaultModels: Record<AIProviderSetting, string> = {
+                        aether: 'aether-core-1',
                         auto: 'auto',
                         gemini: 'gemini-2.5-flash',
                         openai: 'gpt-4o-mini',
@@ -549,6 +560,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     }}
                     style={selectStyle}
                   >
+                    <option value="aether">Aether Core (built in, no key)</option>
                     <option value="auto">Auto-detect from key</option>
                     <option value="gemini">Google Gemini</option>
                     <option value="openai">OpenAI</option>
@@ -556,40 +568,46 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     <option value="custom">Custom / OpenAI-compatible</option>
                   </select>
                 </label>
-                <label style={fieldLabelStyle}>
-                  Model
-                  <input
-                    value={aiConfig.model}
-                    onChange={(e) => setAiConfig({ ...aiConfig, model: e.target.value })}
-                    placeholder="auto"
-                    style={selectStyle}
-                  />
-                </label>
+                {!localEngine && (
+                  <label style={fieldLabelStyle}>
+                    Model
+                    <input
+                      value={aiConfig.model}
+                      onChange={(e) => setAiConfig({ ...aiConfig, model: e.target.value })}
+                      placeholder="auto"
+                      style={selectStyle}
+                    />
+                  </label>
+                )}
               </div>
-              <label style={fieldLabelStyle}>
-                API Key {aiConfig.hasKey ? `• saved ${aiConfig.apiKeyMasked}` : ''}
-                <input
-                  type="password"
-                  value={aiConfig.apiKey}
-                  onChange={(e) => setAiConfig({ ...aiConfig, apiKey: e.target.value })}
-                  placeholder="Gemini AIza… / OpenAI sk-… / Anthropic sk-ant-…"
-                  autoComplete="off"
-                  style={selectStyle}
-                />
-              </label>
-              {(aiConfig.provider === 'custom' || aiConfig.provider === 'auto') && (
-                <label style={fieldLabelStyle}>
-                  Base URL {aiConfig.provider === 'auto' ? '(optional)' : ''}
-                  <input
-                    value={aiConfig.baseUrl}
-                    onChange={(e) => setAiConfig({ ...aiConfig, baseUrl: e.target.value })}
-                    placeholder="https://api.example.com/v1"
-                    style={selectStyle}
-                  />
-                </label>
+              {!localEngine && (
+                <>
+                  <label style={fieldLabelStyle}>
+                    API Key {aiConfig.hasKey ? `• saved ${aiConfig.apiKeyMasked}` : ''}
+                    <input
+                      type="password"
+                      value={aiConfig.apiKey}
+                      onChange={(e) => setAiConfig({ ...aiConfig, apiKey: e.target.value })}
+                      placeholder="Gemini AIza… / OpenAI sk-… / Anthropic sk-ant-…"
+                      autoComplete="off"
+                      style={selectStyle}
+                    />
+                  </label>
+                  {(aiConfig.provider === 'custom' || aiConfig.provider === 'auto') && (
+                    <label style={fieldLabelStyle}>
+                      Base URL {aiConfig.provider === 'auto' ? '(optional)' : ''}
+                      <input
+                        value={aiConfig.baseUrl}
+                        onChange={(e) => setAiConfig({ ...aiConfig, baseUrl: e.target.value })}
+                        placeholder="https://api.example.com/v1"
+                        style={selectStyle}
+                      />
+                    </label>
+                  )}
+                </>
               )}
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <button type="submit" className="pill-btn">Save Attendent key</button>
+                <button type="submit" className="pill-btn">{localEngine ? 'Use Aether Core' : 'Save Attendent provider'}</button>
                 {aiNotice && <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{aiNotice}</span>}
               </div>
             </form>
