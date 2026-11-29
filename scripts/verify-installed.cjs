@@ -6,8 +6,9 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
+const version = require(path.join(root, 'package.json')).version;
 const downloads = path.join(process.env.USERPROFILE || path.join(root, '..'), 'Downloads');
-const installer = path.join(downloads, 'Aether-Setup-1.0.0.exe');
+const installer = path.join(downloads, `Aether-Setup-${version}.exe`);
 const target = path.join(process.env.TEMP || os.tmpdir(), 'aether-installer-verify');
 const statusFile = path.join(target, 'install-status.txt');
 const PORT = 9444;

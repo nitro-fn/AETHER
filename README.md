@@ -10,7 +10,7 @@ npm run build
 npm run build:installer
 ```
 
-The installer is emitted to `C:\Users\user\Downloads\Aether-Setup-1.0.0.exe` by default and is a single self-contained executable. It extracts an Electron runtime payload, brands `Aether.exe`, registers the uninstall entry, and creates optional shortcuts.
+The installer is emitted to `C:\Users\user\Downloads\Aether-Setup-<version>.exe` by default and is a single self-contained executable. It extracts an Electron runtime payload, brands `Aether.exe`, registers the uninstall entry, and creates optional shortcuts.
 
 ## Verification
 
@@ -52,7 +52,7 @@ Installer switches:
 
 ## Self-updater
 
-The **Updates** section in Settings checks `https://api.github.com/repos/nitro-fn/AETHER/releases/latest` six seconds after launch when auto-check is enabled. It compares the release tag against `app.getVersion()`, selects `Aether-Setup-<version>.exe`, resolves the `.sha256` sidecar asset, downloads the installer to `%APPDATA%\Aether\updates`, verifies SHA-256 before staging, and launches a silent reinstall only after the user clicks **Install & restart**. `Skip this version`, `Discard installer`, auto-check, and auto-download are persisted in the browser store.
+The **Updates** section in Settings checks `https://api.github.com/repos/nitro-fn/AETHER/releases/latest` six seconds after launch when auto-check is enabled. A new version raises a startup notification with **Ignore** and **Update now**; **Ignore** dismisses it for the current session only, so the next launch prompts again, while **Update now** downloads the GitHub installer, verifies its checksum, and starts the silent reinstall. It compares the release tag against `app.getVersion()`, selects `Aether-Setup-<version>.exe`, resolves the `.sha256` sidecar asset, downloads the installer to `%APPDATA%\Aether\updates`, verifies SHA-256 before staging, and launches a silent reinstall only after the user clicks **Install & restart** in Settings. `Skip this version`, `Discard installer`, auto-check, and auto-download are persisted in the browser store.
 
 `AETHER_UPDATE_FEED_URL` points the updater at an alternative GitHub-compatible feed. `AETHER_UPDATE_AUTO_CHECK=0` and `AETHER_UPDATE_AUTO_DOWNLOAD=1` override stored preferences for managed rollouts. `verify:update` uses both overrides against a local feed and does not touch the production release channel.
 

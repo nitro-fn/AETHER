@@ -10,6 +10,7 @@ import { ShieldPage } from './components/ShieldPage';
 import { SearchPage } from './components/SearchPage';
 import { AttendentPanel } from './components/AttendentPanel';
 import { IncognitoOverlay } from './components/IncognitoOverlay';
+import { UpdateNotification } from './components/UpdateNotification';
 import { playIncognitoShh } from './utils/incognitoSound';
 import {
   AdBlockSnapshot,
@@ -86,6 +87,11 @@ export const App: React.FC = () => {
   const openIncognitoRef = useRef<() => void>(() => {});
   const syncIncognitoRef = useRef<() => void>(() => {});
 
+  const [updateStatus, setUpdateStatus] = useState<any>(null);
+  const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const ignoredUpdateRef = useRef<string | null>(null);
+
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
@@ -108,6 +114,16 @@ export const App: React.FC = () => {
     document.documentElement.style.colorScheme = settings.theme;
   }, [settings.theme]);
 
+  const applyUpdateStatus = (status: any) => {
+    setUpdateStatus(status);
+    const version = status?.update?.version || status?.stagedVersion || null;
+    if (status?.state === 'available' || status?.state === 'downloaded') {
+      if (version && ignoredUpdateRef.current !== version) setUpdatePromptOpen(true);
+      return;
+    }
+    if (status?.state === 'up-to-date' || status?.state === 'skipped') setUpdatePromptOpen(false);
+  };
+
   // Initial load & IPC listeners
   useEffect(() => {
     if (!window.aether) return;
@@ -127,6 +143,7 @@ export const App: React.FC = () => {
     window.aether.browser.getExtensions().then(setExtensions);
     window.aether.miniPlayer?.state?.().then(setMiniState);
     window.aether.incognito?.state?.().then(setIncognitoState);
+    window.aether.update?.status?.().then(applyUpdateStatus);
 
     const unsubTabs = window.aether.tabs.onUpdated((s: any) => {
       setTabs(s.tabs || []);
@@ -140,6 +157,7 @@ export const App: React.FC = () => {
     const unsubShield = window.aether.adblock?.onUpdate?.((next: AdBlockSnapshot) => setShield(next));
     window.aether.adblock?.getState?.().then((next: AdBlockSnapshot) => setShield(next));
     const unsubMini = window.aether.miniPlayer?.onStateChange?.((next: MiniPlayerState) => setMiniState(next));
+    const unsubUpdate = window.aether.update?.onStateChange?.(applyUpdateStatus);
     const unsubShortcut = window.aether.browser.onShortcut((action: string) => {
       if (action === 'focus-url') urlInputRef.current?.focus();
       else if (action === 'toggle-attendent') setAttendentOpen((v) => !v);
@@ -166,6 +184,7 @@ export const App: React.FC = () => {
       unsubShortcut?.();
       unsubShield?.();
       unsubMini?.();
+      unsubUpdate?.();
     };
   }, []);
 
@@ -216,6 +235,31 @@ export const App: React.FC = () => {
       window.aether.tabs.navigate(activeTab.id, url);
     } else {
       window.aether.tabs.create({ url });
+    }
+  };
+
+  const ignoreUpdate = () => {
+    const version = updateStatus?.update?.version || updateStatus?.stagedVersion || null;
+    if (version) ignoredUpdateRef.current = version;
+    setUpdatePromptOpen(false);
+  };
+
+  const updateNow = async () => {
+    const version = updateStatus?.update?.version || updateStatus?.stagedVersion || null;
+    if (!version || !window.aether?.update) return;
+    setUpdateBusy(true);
+    try {
+      let status = updateStatus;
+      if (status?.state !== 'downloaded') status = await window.aether.update.download();
+      applyUpdateStatus(status);
+      if (status?.state === 'downloaded' || status?.stagedVersion) {
+        const installed = await window.aether.update.install();
+        applyUpdateStatus(installed);
+      }
+    } catch (error) {
+      setUpdateStatus((prev: any) => ({ ...(prev || {}), error: String(error) }));
+    } finally {
+      setUpdateBusy(false);
     }
   };
 
@@ -277,6 +321,18 @@ export const App: React.FC = () => {
       }`}
     >
       {incognitoCue > 0 && <IncognitoOverlay cue={incognitoCue} />}
+
+      {updatePromptOpen && updateStatus && (
+        <UpdateNotification
+          version={updateStatus.update?.version || updateStatus.stagedVersion || 'available'}
+          notes={updateStatus.update?.notes || ''}
+          progress={updateStatus.progress || 0}
+          busy={updateBusy || updateStatus.state === 'downloading' || updateStatus.state === 'installing'}
+          error={updateStatus.error || null}
+          onIgnore={ignoreUpdate}
+          onUpdate={updateNow}
+        />
+      )}
 
       {/* Custom Frameless Title Bar + Horizontal Tabs */}
       <div

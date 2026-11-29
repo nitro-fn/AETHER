@@ -132,6 +132,20 @@ let child;
       const off = api.onStateChange((status) => window.__updateEvents.push(status.state));
       const initial = await api.status();
       const checked = await api.check();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const text = () => document.body.innerText.replace(/\\s+/g, ' ');
+      const labels = () => [...document.querySelectorAll('button')].map((b) => (b.textContent || '').trim());
+      const promptUi = {
+        visible: text().includes('AETHER ${VERSION} is ready'),
+        ignore: labels().includes('Ignore'),
+        updateNow: labels().includes('Update now'),
+      };
+      const ignoreButton = [...document.querySelectorAll('button')]
+        .find((b) => (b.textContent || '').trim() === 'Ignore');
+      if (ignoreButton) ignoreButton.click();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const afterIgnoreVisible = text().includes('AETHER ${VERSION} is ready');
+      const statusAfterIgnore = await api.status();
       const downloaded = await api.download();
       await new Promise((resolve) => setTimeout(resolve, 300));
       const events = window.__updateEvents.slice();
@@ -143,6 +157,9 @@ let child;
         checkedState: checked.state,
         checkedVersion: checked.update && checked.update.version,
         checkedHashVerified: checked.update && checked.update.installer.verified,
+        promptUi,
+        afterIgnoreVisible,
+        statusAfterIgnoreSkipped: statusAfterIgnore.skippedVersion,
         downloadState: downloaded.state,
         downloadProgress: downloaded.progress,
         downloadedPath: downloaded.downloadedPath,
@@ -161,6 +178,11 @@ let child;
   if (value.checkedState !== 'available') throw new Error('check did not find available update: ' + JSON.stringify(value));
   if (value.checkedVersion !== VERSION) throw new Error('wrong update version: ' + value.checkedVersion);
   if (!value.checkedHashVerified) throw new Error('checksum metadata missing');
+  if (!value.promptUi || !value.promptUi.visible || !value.promptUi.ignore || !value.promptUi.updateNow) {
+    throw new Error('startup update notification missing: ' + JSON.stringify(value.promptUi));
+  }
+  if (value.afterIgnoreVisible) throw new Error('Ignore did not dismiss the notification');
+  if (value.statusAfterIgnoreSkipped) throw new Error('Ignore persisted a skipped version: ' + value.statusAfterIgnoreSkipped);
   if (value.downloadState !== 'downloaded') throw new Error('download failed: ' + JSON.stringify(value));
   if (value.downloadProgress !== 100) throw new Error('download progress did not reach 100');
   if (!value.downloadedPath) throw new Error('downloaded path missing');

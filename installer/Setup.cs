@@ -19,7 +19,7 @@ using Microsoft.Win32;
 
 static class Program
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.0.1";
     public const string AppName = "AETHER";
 
     [DllImport("user32.dll")]
@@ -390,7 +390,7 @@ class Sidebar : Panel
         using (SolidBrush muted = new SolidBrush(Ui.Muted))
         {
             Ui.Spaced(g, "PERSONAL EDITION", meta, muted, 30, Height - 78, 1.4f);
-            g.DrawString("v1.0.0  ·  Windows 11", meta, muted, 30, Height - 50);
+            g.DrawString("v" + Program.Version + "  ·  Windows 11", meta, muted, 30, Height - 50);
         }
 
         using (SolidBrush dot = new SolidBrush(Ui.Accent)) g.FillEllipse(dot, 30, Height - 28, 5, 5);
@@ -517,7 +517,7 @@ class SetupForm : Form
         welcome.Dock = DockStyle.Fill;
         welcome.BackColor = Ui.Bg;
 
-        welcome.Controls.Add(LabelAt("INSTALLATION // AETHER v1.0.0", 9f, false, 36, 24, 480, 20, Ui.Muted));
+        welcome.Controls.Add(LabelAt("INSTALLATION // AETHER v" + Program.Version, 9f, false, 36, 24, 480, 20, Ui.Muted));
         welcome.Controls.Add(LabelAt("Install AETHER", 25f, true, 34, 48, 500, 44, Ui.Text));
         welcome.Controls.Add(LabelAt("A private Chromium shell with a built-in ad blocker, timezone clock and Attendent AI.\r\nInstalls per-user — no administrator rights, no telemetry, no online account.", 10.5f, false, 36, 98, 490, 48, Ui.Muted));
 

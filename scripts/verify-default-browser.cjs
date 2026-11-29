@@ -4,8 +4,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
+const version = require(path.join(root, 'package.json')).version;
 const downloads = path.join(process.env.USERPROFILE || path.join(root, '..'), 'Downloads');
-const installer = path.join(downloads, 'Aether-Setup-1.0.0.exe');
+const installer = path.join(downloads, `Aether-Setup-${version}.exe`);
 const hashTool = path.join(root, 'tools', 'UserChoiceLatestHash.exe');
 const progId = 'AetherHTML';
 

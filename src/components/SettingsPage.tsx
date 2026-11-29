@@ -1000,7 +1000,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         {section === 'about' && (
           <SectionBlock title="AETHER Browser" subtitle="Next-Generation Monochromatic Titanium & Glass Browser.">
             <div style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--text-secondary)' }}>
-              <div><strong>Version:</strong> {updateStatus?.currentVersion || '1.0.0'} (2027 Architecture)</div>
+              <div><strong>Version:</strong> {updateStatus?.currentVersion || '1.0.1'} (2027 Architecture)</div>
               <div><strong>Engine:</strong> Chromium + Electron WebContentsView</div>
               <div><strong>AI Companion:</strong> ATTENDENT Modular Engine</div>
             </div>

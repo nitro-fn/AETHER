@@ -6,13 +6,14 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
+const version = require(path.join(root, 'package.json')).version;
 const build = path.join(root, 'build');
 const appDir = path.join(build, 'app');
 const electronDist = path.join(root, 'node_modules', 'electron', 'dist');
 const framework = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319');
 const csc = path.join(framework, 'csc.exe');
 const downloads = path.join(process.env.USERPROFILE || path.join(root, '..'), 'Downloads');
-const output = path.join(downloads, 'Aether-Setup-1.0.0.exe');
+const output = path.join(downloads, `Aether-Setup-${version}.exe`);
 
 const refs = ['System.dll', 'System.Core.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll',
   'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll']
@@ -69,7 +70,7 @@ copy(path.join(root, 'dist-electron'), path.join(packagedApp, 'dist-electron'));
 copy(path.join(root, 'assets'), path.join(packagedApp, 'assets'));
 fs.writeFileSync(path.join(packagedApp, 'package.json'), JSON.stringify({
   name: 'aether-browser',
-  version: '1.0.0',
+  version,
   description: 'AETHER — Chromium shell with Aegis Shield',
   main: 'dist-electron/main.js',
 }, null, 2) + '\n');
