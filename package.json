@@ -19,6 +19,8 @@
     "verify:default": "node scripts/verify-default-browser.cjs",
     "verify:installed": "node scripts/verify-installed.cjs",
     "build:installer": "npm run build && node scripts/build-installer.cjs",
+    "build:extensions": "node scripts/generate-extensions.cjs",
+    "verify:extensions": "node scripts/verify-extensions.cjs",
     "build:ios": "npm run build && bash scripts/build-ios.sh"
   },
   "dependencies": {

@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aether Focus Guard</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Focus Guard</h1>
+    <p class="sub">Block distracting domains during work sprints or gaming sessions.</p>
+    
+      <div class="row">
+        <span class="badge" id="state">OFF</span>
+        <button id="toggle" class="primary">Enable Guard</button>
+      </div>
+      <div class="section">
+        <label class="label" for="domains">Blocked domains, one per line</label>
+        <textarea id="domains" spellcheck="false"></textarea>
+      </div>
+      <div class="actions"><button id="save">Save List</button></div>
+      <div id="status" class="status"></div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>

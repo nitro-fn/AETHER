@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aether Game Session Timer</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Game Session Timer</h1>
+    <p class="sub">Track gaming sessions with a persistent local timer.</p>
+    
+      <div class="row">
+        <span class="badge" id="state">STOPPED</span>
+        <input id="goal" placeholder="goal minutes" style="max-width:120px" />
+      </div>
+      <div class="section"><pre id="clock" style="font-size:24px;text-align:center;padding:18px">00:00:00</pre></div>
+      <div class="actions">
+        <button id="start" class="primary">Start</button>
+        <button id="pause">Pause</button>
+        <button id="reset" class="danger">Reset</button>
+      </div>
+      <div id="status" class="status"></div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>

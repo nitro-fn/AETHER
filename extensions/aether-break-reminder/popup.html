@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aether Break Reminder</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Break Reminder</h1>
+    <p class="sub">Local break notifications for long work or gaming sessions.</p>
+    
+      <div class="row">
+        <span class="badge" id="state">OFF</span>
+        <input id="minutes" placeholder="minutes" style="max-width:120px" />
+      </div>
+      <div class="actions">
+        <button id="toggle" class="primary">Enable Reminder</button>
+      </div>
+      <div id="status" class="status"></div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>

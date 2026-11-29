@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aether JSON Formatter</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>JSON Formatter</h1>
+    <p class="sub">Format, minify, and copy JSON payloads instantly.</p>
+    
+      <textarea id="input" spellcheck="false" placeholder="{ &quot;key&quot;: &quot;value&quot; }"></textarea>
+      <div class="actions">
+        <button id="format" class="primary">Format</button>
+        <button id="minify">Minify</button>
+        <button id="copy">Copy Output</button>
+      </div>
+      <div class="section"><pre id="output">Output appears here.</pre></div>
+      <div id="status" class="status"></div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>

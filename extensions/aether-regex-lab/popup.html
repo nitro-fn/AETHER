@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aether Regex Lab</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Regex Lab</h1>
+    <p class="sub">Test regular expressions against sample text without leaving the browser.</p>
+    
+      <div class="row">
+        <input id="pattern" placeholder="pattern" />
+        <input id="flags" placeholder="gim" style="max-width:72px" />
+      </div>
+      <div class="section"><textarea id="text" placeholder="Test string"></textarea></div>
+      <div class="actions"><button id="run" class="primary">Run Regex</button></div>
+      <div class="section"><pre id="output"></pre></div>
+      <div id="status" class="status"></div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>

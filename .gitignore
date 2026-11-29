@@ -19,6 +19,9 @@ mini-player-live.png
 Aether-Setup-*.exe
 install-status.txt
 
+# Generated Chrome Web Store upload packages
+dist-extensions/
+
 # iOS generated artifacts
 ios/AetherIOS/WebAssets/*
 !ios/AetherIOS/WebAssets/.gitkeep

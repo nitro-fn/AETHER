@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aether Launcher</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Launcher</h1>
+    <p class="sub">Fast keyboard-friendly launch pad for daily work, coding, and gaming tabs.</p>
+    
+      <label class="label" for="home">Custom home URL</label>
+      <input id="home" placeholder="https://your-dashboard.local" />
+      <div class="actions">
+        <button id="openHome" class="primary">Open Home</button>
+        <button id="openPasted">Open Pasted URL</button>
+      </div>
+      <div class="section">
+        <span class="label">Quick launch</span>
+        <div class="actions">
+          <button data-url="https://github.com">GitHub</button>
+          <button data-url="https://stackoverflow.com">Stack Overflow</button>
+          <button data-url="https://youtube.com">YouTube</button>
+          <button data-url="https://discord.com">Discord</button>
+        </div>
+      </div>
+      <div id="status" class="status"></div>
+    
+    <script src="popup.js"></script>
+  </body>
+</html>

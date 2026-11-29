@@ -24,9 +24,11 @@ npm run verify:incognito
 npm run verify:perf
 npm run verify:installed
 npm run verify:default
+npm run build:extensions
+npm run verify:extensions
 ```
 
-`verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output.
+`verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
 
 ## Performance profile
 
@@ -46,6 +48,34 @@ Installer switches:
 - `/set-default <path-to-Aether.exe>` — refresh registration and open the Windows default-apps page.
 - `/default-browser-status` — prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
 - `/uninstall <dir> [/silent]` — remove shortcuts, registry entries, and schedule directory cleanup.
+
+## Extension store family
+
+`scripts/generate-extensions.cjs` produces 12 complete Manifest V3 extensions for work, coding, and gaming. Each generated folder under `extensions/` contains a manifest, popup, service worker where needed, store listing copy, and 16/32/48/128 PNG icons.
+
+```powershell
+npm run build:extensions
+npm run verify:extensions
+```
+
+Upload-ready ZIPs land in `dist-extensions/`, plus `aether-extension-store-pack.zip` containing the whole family. See `extensions/README.md` for the catalog and per-extension store copy.
+
+| Extension | Category |
+| --- | --- |
+| Aether Launcher | Work / Productivity |
+| Aether Focus Guard | Work / Gaming |
+| Aether Tab Session Manager | Work |
+| Aether Meeting Notes | Work |
+| Aether Clipboard Vault | Work / Coding |
+| Aether Code Snippet Vault | Coding |
+| Aether Regex Lab | Coding |
+| Aether JSON Formatter | Coding |
+| Aether Git Command Sheet | Coding |
+| Aether Game Wiki Lookup | Gaming |
+| Aether Game Session Timer | Gaming |
+| Aether Break Reminder | Work / Gaming |
+
+Publishing to the Chrome Web Store requires the publisher account, dashboard listing fields, screenshots, and privacy-policy URL. The generated ZIPs are complete before that step.
 
 ## iOS / iPhone
 
