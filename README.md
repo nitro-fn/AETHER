@@ -53,7 +53,7 @@ Installer switches:
 
 ## Aether Core AI
 
-Attendent runs on **Aether Core** by default. The engine lives in `electron/engine/localAI.ts` and runs entirely in the Electron main process: no API key, account, model download, or network request is needed for normal answers. It handles general explanations, definitions, safe arithmetic, unit conversion, date/time, extractive summarization of page or selected text, open-tab comparison, and writing cleanup through a local knowledge base plus deterministic reasoning handlers.
+Attendent runs on **Aether Core** by default. The engine lives in `electron/engine/localAI.ts` and runs entirely in the Electron main process: no API key, account, model download, or network request is needed for normal answers. It handles general explanations, definitions, arithmetic including compact forms such as `5x5`, unit conversion, date/time, extractive summarization of page or selected text, open-tab comparison, writing cleanup, and local code recipes for JavaScript, TypeScript, Python, C++, SQL, CSS, and HTML. Answers are short by default; ask for an explanation to get the longer form. A question with no local fact entry gets a direct clarification instead of a long generic template.
 
 Cheating requests and roleplay requests are stopped before any provider call. Cheat requests get study or explanation help instead; roleplay requests keep Attendent in its own voice. External Gemini, OpenAI, Anthropic, and OpenAI-compatible providers remain optional overrides in Settings, and a failed remote call falls back to Aether Core.
 

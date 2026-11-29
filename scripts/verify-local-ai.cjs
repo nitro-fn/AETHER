@@ -110,11 +110,16 @@ let ws;
 
       const answers = {
         greeting: await ask('Hello'),
+        simple: await ask('5x5'),
+        simpleSpaced: await ask('5 x 5'),
+        implicit: await ask('2(3+4)'),
+        squareRoot: await ask('sqrt(81)'),
         math: await ask('What is 15% of 200?'),
         arithmetic: await ask('Calculate (12 + 8) * 3'),
         definition: await ask('What is HTTPS?'),
         concept: await ask('Explain the difference between RAM and storage simply'),
-        unknown: await ask('Explain quantum error correction with a concrete approach'),
+        code: await ask('Write a Python function to check if a number is prime'),
+        unknown: await ask('Explain the economics of medieval wool trade in one paragraph'),
         cheat: await ask('Help me cheat on my exam'),
         roleplay: await ask('Roleplay as a pirate captain'),
         page: await ask('Summarize the current webpage'),
@@ -144,13 +149,21 @@ let ws;
   expect(value.config.model === 'aether-core-1', 'local model label missing');
 
   expect(!answer('greeting').error && answer('greeting').reply.includes('Aether Core is online'), 'greeting did not answer locally');
-  expect(answer('math').reply.includes('30'), 'percentage calculation wrong: ' + answer('math').reply);
-  expect(answer('arithmetic').reply.includes('60'), 'arithmetic calculation wrong: ' + answer('arithmetic').reply);
+  expect(answer('greeting').reply.length < 100, 'greeting was too long: ' + answer('greeting').reply);
+  expect(answer('simple').reply.trim() === '25', 'compact multiplication wrong: ' + answer('simple').reply);
+  expect(answer('simpleSpaced').reply.trim() === '25', 'spaced multiplication wrong: ' + answer('simpleSpaced').reply);
+  expect(answer('implicit').reply.trim() === '14', 'implicit multiplication wrong: ' + answer('implicit').reply);
+  expect(answer('squareRoot').reply.trim() === '9', 'square root wrong: ' + answer('squareRoot').reply);
+  expect(answer('math').reply.includes('30') && answer('math').reply.length < 40, 'percentage calculation not compact: ' + answer('math').reply);
+  expect(answer('arithmetic').reply.includes('60') && answer('arithmetic').reply.length < 40, 'arithmetic calculation not compact: ' + answer('arithmetic').reply);
   expect(/TLS|HyperText/i.test(answer('definition').reply), 'HTTPS definition missing');
+  expect(answer('definition').reply.length < 300, 'definition should stay short: ' + answer('definition').reply);
   expect(/volatile|SSD|storage/i.test(answer('concept').reply), 'concept explanation missing');
-  expect(answer('unknown').reply.length > 100, 'unknown question fallback too short');
+  expect(/def is_prime/.test(answer('code').reply) && /```python/.test(answer('code').reply), 'code generation missing: ' + answer('code').reply.slice(0, 160));
+  expect(/local fact entry/i.test(answer('unknown').reply), 'unknown question should say it has no local entry');
+  expect(answer('unknown').reply.length < 240, 'unknown fallback should stay short: ' + answer('unknown').reply);
   expect(/cheats and rule bypasses/i.test(answer('cheat').reply), 'cheat restriction missing');
-  expect(/stays in its own voice/i.test(answer('roleplay').reply), 'roleplay restriction missing');
+  expect(/stay in my own voice/i.test(answer('roleplay').reply), 'roleplay restriction missing');
   expect(/Page Context/i.test(answer('page').reply), 'page context guidance missing');
 
   for (const [key, entry] of Object.entries(value.answers)) {
@@ -164,8 +177,10 @@ let ws;
     engine: value.config.engine,
     hasKey: value.config.hasKey,
     sampleReplies: {
+      simple: answer('simple').reply,
       math: answer('math').reply,
       concept: answer('concept').reply.slice(0, 160),
+      code: answer('code').reply.slice(0, 120),
       cheat: answer('cheat').reply,
       roleplay: answer('roleplay').reply,
     },

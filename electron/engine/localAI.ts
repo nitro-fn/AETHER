@@ -59,6 +59,23 @@ function normalize(text: string): string {
     .trim();
 }
 
+const DETAIL_PATTERN = /\b(explain|detail|detailed|break down|step by step|walk me through|teach|elaborate|why|how does|in depth|longer)\b/i;
+
+function wantsDetail(message: string): boolean {
+  return DETAIL_PATTERN.test(String(message || ''));
+}
+
+function briefAnswer(text: string, message: string, max = 260): string {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (wantsDetail(message) || clean.length <= max) return clean;
+  const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [];
+  if (sentences.length > 1) {
+    const combined = sentences.slice(0, 2).join(' ');
+    return combined.length <= max ? combined : `${sentences[0].slice(0, max).trim()}…`;
+  }
+  return `${clean.slice(0, max).trim()}…`;
+}
+
 function stem(token: string): string {
   if (token.length <= 4) return token;
   return token
@@ -511,10 +528,10 @@ const KNOWLEDGE: KnowledgeEntry[] = [
 ];
 
 const CHEAT_REPLY =
-  'Cheats and rule bypasses are outside what this assistant provides. I can explain the topic, build a study plan, or walk through the method so you can solve it yourself.';
+  'Cheats and rule bypasses are out. I can explain the topic or help you solve it yourself.';
 
 const ROLEPLAY_REPLY =
-  'This assistant stays in its own voice. I can describe a character or viewpoint factually, or help write dialogue without adopting a persona.';
+  'I stay in my own voice. I can describe a character or write dialogue without adopting a persona.';
 
 export function checkRestrictions(text: string): RestrictionResult {
   const value = normalize(text);
@@ -664,15 +681,16 @@ function mathReply(message: string): string | null {
 
   const percent = value.match(/(\d+(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d+(?:\.\d+)?)/);
   if (percent) {
-    const result = (Number(percent[1]) / 100) * Number(percent[2]);
-    return `${percent[1]}% of ${percent[2]} = ${formatNumber(result)}.`;
+    return formatNumber((Number(percent[1]) / 100) * Number(percent[2]));
   }
 
   let expression = value
-    .replace(/^(?:what is|whats|calculate|compute|solve|evaluate)\s+/, '')
+    .replace(/^(?:what is|whats|calculate|compute|solve|evaluate|quick|just)\s+/g, '')
     .replace(/\bplus\b/g, '+')
     .replace(/\bminus\b/g, '-')
-    .replace(/\btimes\b|\bmultiplied by\b|\bx\b/g, '*')
+    .replace(/\btimes\b|\bmultiplied by\b/g, '*')
+    .replace(/[×·]/g, '*')
+    .replace(/(\d)\s*x\s*(?=\d|\()/gi, '$1*')
     .replace(/\bdivided by\b|\bover\b/g, '/')
     .replace(/\bto the power of\b/g, '^')
     .replace(/\bsquared\b/g, '^2')
@@ -691,13 +709,13 @@ function mathReply(message: string): string | null {
     .map((part) => (/^[+\-*/^().\d]+$/.test(part) ? part.replace(/\s+/g, '') : part))
     .join(' ')
     .replace(/\s*([+\-*/^])\s*/g, '$1')
-    .replace(/\s+/g, '');
+    .replace(/\s+/g, '')
+    .replace(/(\d|\))\s*(\()/g, '$1*$2');
 
   if (!/^[0-9+\-*/^().a-z]+$/.test(expression)) return null;
 
   try {
-    const result = new MathParser(expression).parse();
-    return `${expression} = ${formatNumber(result)}.`;
+    return formatNumber(new MathParser(expression).parse());
   } catch {
     return null;
   }
@@ -776,6 +794,227 @@ function conversionReply(message: string): string | null {
   return null;
 }
 
+interface CodeRecipe {
+  id: string;
+  patterns: RegExp[];
+  language: string;
+  code: string;
+}
+
+const CODE_RECIPES: CodeRecipe[] = [
+  {
+    id: 'reverse-string',
+    patterns: [/\breverse\b.*\bstring\b/i],
+    language: 'javascript',
+    code: [
+      '```javascript',
+      'function reverseString(text) {',
+      '  return [...text].reverse().join("");',
+      '}',
+      '',
+      'console.log(reverseString("Aether"));',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'debounce',
+    patterns: [/\bdebounce\b/i, /\b throttle\b/i],
+    language: 'javascript',
+    code: [
+      '```javascript',
+      'function debounce(fn, delay = 200) {',
+      '  let timer;',
+      '  return (...args) => {',
+      '    clearTimeout(timer);',
+      '    timer = setTimeout(() => fn(...args), delay);',
+      '  };',
+      '}',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'fetch-json',
+    patterns: [/\bfetch\b.*\bjson\b/i, /\bget json\b/i, /\bhttp request\b/i],
+    language: 'javascript',
+    code: [
+      '```javascript',
+      'async function getJson(url) {',
+      '  const response = await fetch(url);',
+      '  if (!response.ok) throw new Error(`HTTP ${response.status}`);',
+      '  return response.json();',
+      '}',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'unique-array',
+    patterns: [/\bunique\b.*\barray\b/i, /\bremove duplicates\b/i],
+    language: 'javascript',
+    code: [
+      '```javascript',
+      'const unique = (items) => [...new Set(items)];',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'factorial',
+    patterns: [/\bfactorial\b/i],
+    language: 'javascript',
+    code: [
+      '```javascript',
+      'function factorial(n) {',
+      '  if (!Number.isInteger(n) || n < 0) throw new RangeError("n must be a non-negative integer");',
+      '  return n <= 1 ? 1 : n * factorial(n - 1);',
+      '}',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'prime-python',
+    patterns: [/\bprime\b/i, /\bis_prime\b/i],
+    language: 'python',
+    code: [
+      '```python',
+      'def is_prime(n: int) -> bool:',
+      '    if n < 2:',
+      '        return False',
+      '    if n == 2:',
+      '        return True',
+      '    if n % 2 == 0:',
+      '        return False',
+      '    for d in range(3, int(n ** 0.5) + 1, 2):',
+      '        if n % d == 0:',
+      '            return False',
+      '    return True',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'average-python',
+    patterns: [/\baverage\b/i, /\bmean\b.*\bnumber/i],
+    language: 'python',
+    code: [
+      '```python',
+      'def average(values):',
+      '    if not values:',
+      '        raise ValueError("values must not be empty")',
+      '    return sum(values) / len(values)',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'read-file-python',
+    patterns: [/\bread\b.*\bfile\b/i, /\bfile\b.*\bread\b/i],
+    language: 'python',
+    code: [
+      '```python',
+      'from pathlib import Path',
+      '',
+      'def read_text(path):',
+      '    return Path(path).read_text(encoding="utf-8")',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'cpp-hello',
+    patterns: [/\bhello world\b/i],
+    language: 'cpp',
+    code: [
+      '```cpp',
+      '#include <iostream>',
+      '',
+      'int main() {',
+      '    std::cout << "Hello from Aether\\n";',
+      '    return 0;',
+      '}',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'cpp-sum',
+    patterns: [/\bsum\b.*\bvector\b/i, /\bvector\b.*\bsum\b/i],
+    language: 'cpp',
+    code: [
+      '```cpp',
+      '#include <numeric>',
+      '#include <vector>',
+      '',
+      'int sum(const std::vector<int>& values) {',
+      '    return std::accumulate(values.begin(), values.end(), 0);',
+      '}',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'sql-join',
+    patterns: [/\bjoin\b.*\bsql\b/i, /\bsql\b.*\bjoin\b/i, /\bquery\b.*\busers\b/i],
+    language: 'sql',
+    code: [
+      '```sql',
+      'SELECT u.id, u.name, COUNT(o.id) AS order_count',
+      'FROM users AS u',
+      'LEFT JOIN orders AS o ON o.user_id = u.id',
+      'GROUP BY u.id, u.name;',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'css-center',
+    patterns: [/\bcenter\b.*\bdiv\b/i, /\bcenter\b.*\belement\b/i],
+    language: 'css',
+    code: [
+      '```css',
+      '.center {',
+      '  display: grid;',
+      '  place-items: center;',
+      '  min-height: 100vh;',
+      '}',
+      '```',
+    ].join('\n'),
+  },
+  {
+    id: 'regex-email',
+    patterns: [/\bregex\b.*\bemail\b/i, /\bvalidate\b.*\bemail\b/i],
+    language: 'javascript',
+    code: [
+      '```javascript',
+      'const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;',
+      '```',
+    ].join('\n'),
+  },
+];
+
+function detectCodeLanguage(message: string): string {
+  const value = String(message || '').toLowerCase();
+  if (/\bpython\b/.test(value)) return 'python';
+  if (/\bc\+\+\b|\bcpp\b/.test(value)) return 'cpp';
+  if (/\bsql\b/.test(value)) return 'sql';
+  if (/\bcss\b/.test(value)) return 'css';
+  if (/\bhtml\b/.test(value)) return 'html';
+  if (/\btypescript\b|\bts\b/.test(value)) return 'typescript';
+  return 'javascript';
+}
+
+function codeReply(message: string): string | null {
+  const value = String(message || '');
+  if (!/\b(code|function|script|program|snippet|write|generate|implement|example)\b/i.test(value)) return null;
+
+  const recipe = CODE_RECIPES.find((item) => item.patterns.some((pattern) => pattern.test(value)));
+  if (recipe) return recipe.code;
+
+  const language = detectCodeLanguage(value);
+  const startingPoint: Record<string, string> = {
+    python: '```python\ndef solve(values):\n    """Replace with the real task."""\n    return values\n```',
+    cpp: '```cpp\n#include <iostream>\n\nint main() {\n    // Replace with the real task.\n    return 0;\n}\n```',
+    sql: '```sql\nSELECT id, name\nFROM example_table\nWHERE active = 1;\n```',
+    css: '```css\n.example {\n  color: inherit;\n}\n```',
+    html: '```html\n<div class="example">Aether</div>\n```',
+    typescript: '```typescript\nfunction solve<T>(value: T): T {\n  return value;\n}\n```',
+    javascript: '```javascript\nfunction solve(value) {\n  return value;\n}\n```',
+  };
+  return `Here is a ${language} starting point:\n${startingPoint[language] || startingPoint.javascript}`;
+}
+
 function sentenceScores(text: string): Array<{ sentence: string; score: number; index: number }> {
   const sentences = String(text || '')
     .replace(/\s+/g, ' ')
@@ -849,7 +1088,8 @@ function contextReply(input: LocalAIInput): string | null {
     if (!text || !text.trim()) {
       return 'There is no page text available yet. Keep Page Context enabled, select text if you want a targeted summary, then ask again.';
     }
-    const summary = summarizeText(text, wantsSelection ? 3 : 5);
+    const brief = /brief|short|quick|tl;?dr/.test(input.message.toLowerCase());
+    const summary = summarizeText(text, brief ? 2 : wantsSelection ? 3 : 5);
     return `Summary of ${context.title || domainFromUrl(context.url)}:\n${summary}`;
   }
 
@@ -902,17 +1142,7 @@ function scoreKnowledge(message: string): KnowledgeEntry | null {
 
 function fallbackReply(message: string): string {
   const topic = String(message || '').trim().replace(/\?+$/, '');
-  return [
-    `Aether Core can work through "${topic}" without an API key.`,
-    '',
-    'Here is the useful path:',
-    '1. State the exact goal or decision you need.',
-    '2. Separate known facts from assumptions.',
-    '3. Test the strongest claim against evidence, a calculation, or a concrete example.',
-    '4. Turn the result into a short answer, checklist, or next action.',
-    '',
-    'Send the text, numbers, page content, or constraints and I will summarize, calculate, compare, or explain it directly here.',
-  ].join('\n');
+  return `I don't have a local fact entry for "${topic}". Ask for a calculation, definition, summary, rewrite, or code and I will handle it here.`;
 }
 
 export function runLocalAether(input: LocalAIInput): LocalAIReply {
@@ -930,7 +1160,7 @@ export function runLocalAether(input: LocalAIInput): LocalAIReply {
 
   if (/^(?:hi|hello|hey|good morning|good evening|good afternoon)\b/.test(value) || /^how are you\b/.test(value)) {
     return {
-      reply: 'Hello. Aether Core is online locally, no key needed. Ask me a question, paste text to summarize, or request a calculation.',
+      reply: 'Hi. Aether Core is online locally. Ask me anything.',
       engine: 'Aether Core',
       restricted: false,
     };
@@ -949,6 +1179,9 @@ export function runLocalAether(input: LocalAIInput): LocalAIReply {
 
   const rewritten = rewriteReply(message);
   if (rewritten) return { reply: rewritten, engine: 'Aether Core', restricted: false };
+
+  const generatedCode = codeReply(message);
+  if (generatedCode) return { reply: generatedCode, engine: 'Aether Core', restricted: false };
 
   const calculated = mathReply(message);
   if (calculated) return { reply: calculated, engine: 'Aether Core', restricted: false };
@@ -973,7 +1206,7 @@ export function runLocalAether(input: LocalAIInput): LocalAIReply {
   }
 
   const entry = scoreKnowledge(message);
-  if (entry) return { reply: entry.answer, engine: 'Aether Core', restricted: false };
+  if (entry) return { reply: briefAnswer(entry.answer, message), engine: 'Aether Core', restricted: false };
 
-  return { reply: fallbackReply(message), engine: 'Aether Core', restricted: false };
+  return { reply: briefAnswer(fallbackReply(message), message, 220), engine: 'Aether Core', restricted: false };
 }
