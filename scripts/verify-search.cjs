@@ -59,6 +59,9 @@ const server = http.createServer((req, res) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const out = [];
 
+fs.rmSync(profile, { recursive: true, force: true });
+fs.mkdirSync(profile, { recursive: true });
+
 server.listen(API_PORT, '127.0.0.1');
 
 const child = spawn(

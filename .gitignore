@@ -18,6 +18,7 @@ mini-player-live.png
 # Locally generated installer artifacts
 Aether-Setup-*.exe
 install-status.txt
+release/
 
 # Generated Chrome Web Store upload packages
 dist-extensions/

@@ -94,6 +94,16 @@ export interface AetherSearchConfig {
   cx: string;
 }
 
+export interface UpdatePreferences {
+  autoCheck: boolean;
+  autoDownload: boolean;
+  lastCheckedAt: number | null;
+  skippedVersion: string | null;
+  downloadedVersion: string | null;
+  downloadedPath: string | null;
+  downloadedSha256: string | null;
+}
+
 export interface AIMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -121,6 +131,7 @@ interface StoreData {
   aetherSearch: AetherSearchConfig;
   extensionPaths: string[];
   adblock: AdBlockState;
+  update: UpdatePreferences;
   performanceBackup?: Partial<BrowserSettings>;
 }
 
@@ -220,6 +231,29 @@ function normalizeAetherSearch(input: any): AetherSearchConfig {
   };
 }
 
+const DEFAULT_UPDATE: UpdatePreferences = {
+  autoCheck: true,
+  autoDownload: false,
+  lastCheckedAt: null,
+  skippedVersion: null,
+  downloadedVersion: null,
+  downloadedPath: null,
+  downloadedSha256: null,
+};
+
+function normalizeUpdate(input: any): UpdatePreferences {
+  const src = input && typeof input === 'object' ? input : {};
+  return {
+    autoCheck: src.autoCheck !== false,
+    autoDownload: src.autoDownload === true,
+    lastCheckedAt: Number.isFinite(src.lastCheckedAt) ? Number(src.lastCheckedAt) : null,
+    skippedVersion: typeof src.skippedVersion === 'string' && src.skippedVersion ? src.skippedVersion : null,
+    downloadedVersion: typeof src.downloadedVersion === 'string' && src.downloadedVersion ? src.downloadedVersion : null,
+    downloadedPath: typeof src.downloadedPath === 'string' && src.downloadedPath ? src.downloadedPath : null,
+    downloadedSha256: typeof src.downloadedSha256 === 'string' && src.downloadedSha256 ? src.downloadedSha256 : null,
+  };
+}
+
 const DEFAULT_SETTINGS: BrowserSettings = {
   theme: 'dark',
   transparencyEnabled: true,
@@ -268,6 +302,7 @@ const DEFAULT_DATA: StoreData = {
   aetherSearch: DEFAULT_AETHER_SEARCH,
   extensionPaths: [],
   adblock: DEFAULT_ADBLOCK,
+  update: DEFAULT_UPDATE,
 };
 
 class PersistentStore {
@@ -301,6 +336,7 @@ class PersistentStore {
           aiConfig: normalizeAIConfig(parsed.aiConfig),
           aetherSearch: normalizeAetherSearch(parsed.aetherSearch),
           adblock: normalizeAdBlock(parsed.adblock),
+          update: normalizeUpdate(parsed.update),
         };
       }
     } catch {
@@ -630,6 +666,23 @@ class PersistentStore {
     };
     this.save();
     return this.data.adblock;
+  }
+
+  getUpdatePreferences(): UpdatePreferences {
+    return this.data.update;
+  }
+
+  updateUpdatePreferences(patch: Partial<UpdatePreferences>): UpdatePreferences {
+    this.data.update = { ...this.data.update, ...patch };
+    this.save();
+    return this.data.update;
+  }
+
+  clearDownloadedUpdate(): void {
+    this.data.update.downloadedVersion = null;
+    this.data.update.downloadedPath = null;
+    this.data.update.downloadedSha256 = null;
+    this.save();
   }
 
   getPerformanceBackup(): Partial<BrowserSettings> {

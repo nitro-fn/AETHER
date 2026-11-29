@@ -10,6 +10,7 @@ import {
   Layout,
   Palette,
   Puzzle,
+  RefreshCw,
   Search,
   Shield,
   Sparkles,
@@ -29,6 +30,7 @@ type SettingsSection =
   | 'shortcuts'
   | 'performance'
   | 'default'
+  | 'updates'
   | 'about';
 
 interface SettingsPageProps {
@@ -100,6 +102,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [perfNotice, setPerfNotice] = useState('');
   const [defaultStatus, setDefaultStatus] = useState<any>(null);
   const [defaultNotice, setDefaultNotice] = useState('');
+  const [updateStatus, setUpdateStatus] = useState<any>(null);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateNotice, setUpdateNotice] = useState('');
 
   useEffect(() => {
     setSection(initialSection);
@@ -131,6 +136,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     });
     window.aether?.performance?.status?.().then(setPerfStatus);
     window.aether?.defaultBrowser?.status?.().then(setDefaultStatus);
+    window.aether?.update?.status?.().then(setUpdateStatus);
+    const offUpdate = window.aether?.update?.onStateChange?.(setUpdateStatus);
+    return () => offUpdate?.();
   }, []);
 
   const nav: Array<{ id: SettingsSection; label: string; icon: React.ReactNode }> = [
@@ -145,6 +153,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     { id: 'shortcuts', label: 'Keyboard Shortcuts', icon: <Keyboard size={15} /> },
     { id: 'performance', label: 'Performance', icon: <Cpu size={15} /> },
     { id: 'default', label: 'Default Browser', icon: <Globe size={15} /> },
+    { id: 'updates', label: 'Updates', icon: <RefreshCw size={15} /> },
     { id: 'about', label: 'Browser Information', icon: <Info size={15} /> },
   ];
 
@@ -236,6 +245,93 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       flashNotice(setDefaultNotice, String(err));
     }
   };
+
+  const runUpdateCheck = async () => {
+    setUpdateBusy(true);
+    try {
+      const status = await window.aether.update.check();
+      setUpdateStatus(status);
+      flashNotice(setUpdateNotice, status?.state === 'available' ? `AETHER ${status.update.version} is available.` : 'AETHER is up to date.');
+    } catch (err) {
+      flashNotice(setUpdateNotice, String(err));
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const runUpdateDownload = async () => {
+    setUpdateBusy(true);
+    try {
+      const status = await window.aether.update.download();
+      setUpdateStatus(status);
+      flashNotice(setUpdateNotice, status?.state === 'downloaded' ? 'Installer downloaded and verified.' : status?.error || 'Download finished.');
+    } catch (err) {
+      flashNotice(setUpdateNotice, String(err));
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const runUpdateInstall = async () => {
+    setUpdateBusy(true);
+    try {
+      const status = await window.aether.update.install();
+      setUpdateStatus(status);
+      flashNotice(setUpdateNotice, status?.canInstall ? 'Preparing silent update… AETHER will restart.' : 'Verified installer opened in its folder.');
+    } catch (err) {
+      flashNotice(setUpdateNotice, String(err));
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const updateToggle = async (key: 'autoCheck' | 'autoDownload', enabled: boolean) => {
+    try {
+      const status = key === 'autoCheck'
+        ? await window.aether.update.setAutoCheck(enabled)
+        : await window.aether.update.setAutoDownload(enabled);
+      setUpdateStatus(status);
+    } catch (err) {
+      flashNotice(setUpdateNotice, String(err));
+    }
+  };
+
+  const skipUpdateVersion = async () => {
+    const status = await window.aether.update.skip();
+    setUpdateStatus(status);
+    flashNotice(setUpdateNotice, `Version ${status?.skippedVersion || ''} skipped.`);
+  };
+
+  const discardUpdateFile = async () => {
+    const status = await window.aether.update.discard();
+    setUpdateStatus(status);
+    flashNotice(setUpdateNotice, 'Staged installer removed.');
+  };
+
+  const openReleaseNotes = () => {
+    const tag = updateStatus?.update?.tag;
+    if (tag) window.aether.tabs.create({ url: `https://github.com/nitro-fn/AETHER/releases/tag/${encodeURIComponent(tag)}` });
+  };
+
+  const formatBytes = (bytes: number | null) => {
+    if (!bytes || bytes <= 0) return 'size unknown';
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  };
+
+  const updateTitle = updateStatus?.state === 'available'
+    ? `AETHER ${updateStatus.update?.version} is available`
+    : updateStatus?.state === 'downloaded'
+      ? `AETHER ${updateStatus.stagedVersion} is ready to install`
+      : updateStatus?.state === 'skipped'
+        ? `Version ${updateStatus.skippedVersion} skipped`
+        : updateStatus?.state === 'checking'
+          ? 'Checking GitHub Releases…'
+          : updateStatus?.state === 'downloading'
+            ? 'Downloading verified installer…'
+            : updateStatus?.state === 'error'
+              ? 'Update check failed'
+              : 'AETHER is up to date';
 
   return (
     <div style={{ flex: 1, height: '100%', display: 'flex', overflow: 'hidden' }}>
@@ -806,10 +902,105 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </SectionBlock>
         )}
 
+        {section === 'updates' && (
+          <SectionBlock title="Updates" subtitle="GitHub Releases delivery with SHA-256 verification and staged silent installation.">
+            <SettingRow
+              label="Check for updates at startup"
+              description="Checks the signed release feed six seconds after launch and surfaces new versions here."
+            >
+              <Toggle
+                checked={Boolean(updateStatus?.autoCheck)}
+                onChange={(v) => updateToggle('autoCheck', v)}
+              />
+            </SettingRow>
+            <SettingRow
+              label="Automatically download updates"
+              description="Stages a verified installer in the background as soon as a newer release is found."
+            >
+              <Toggle
+                checked={Boolean(updateStatus?.autoDownload)}
+                onChange={(v) => updateToggle('autoDownload', v)}
+              />
+            </SettingRow>
+
+            <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div style={cardHeading}><RefreshCw size={15} /> RELEASE CHANNEL</div>
+              <div style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--text-secondary)' }}>
+                <strong style={{ color: 'var(--text-primary)', fontSize: 14 }}>{updateTitle}</strong>
+                <div>Current version: {updateStatus?.currentVersion || '—'}</div>
+                <div>
+                  Available version: {updateStatus?.update?.version || 'none'} ·{' '}
+                  {updateStatus?.update?.installer?.size ? formatBytes(updateStatus.update.installer.size) : 'size unknown'}
+                </div>
+                <div>
+                  Last checked:{' '}
+                  {updateStatus?.lastCheckedAt ? new Date(updateStatus.lastCheckedAt).toLocaleString() : 'never'}
+                </div>
+                <div style={{ color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace', fontSize: 10.5, wordBreak: 'break-all' }}>
+                  {updateStatus?.feed || 'GitHub Releases'}
+                </div>
+                {updateStatus?.update?.notes && (
+                  <div style={{ marginTop: 8, whiteSpace: 'pre-wrap', color: 'var(--text-muted)' }}>
+                    {String(updateStatus.update.notes).slice(0, 900)}
+                  </div>
+                )}
+              </div>
+
+              {updateStatus?.state === 'downloading' && (
+                <div style={{ height: 5, borderRadius: 99, overflow: 'hidden', background: 'var(--bg-chrome)' }}>
+                  <div
+                    style={{
+                      width: `${Math.max(2, Math.min(100, updateStatus.progress || 0))}%`,
+                      height: '100%',
+                      background: 'var(--text-primary)',
+                      transition: 'width 180ms ease',
+                    }}
+                  />
+                </div>
+              )}
+              {updateStatus?.state === 'downloading' && (
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{updateStatus.progress || 0}% · SHA-256 verified after download</div>
+              )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button className="pill-btn" onClick={runUpdateCheck} disabled={updateBusy || updateStatus?.state === 'checking'}>
+                  {updateStatus?.state === 'checking' ? 'Checking…' : 'Check for updates'}
+                </button>
+                {(updateStatus?.state === 'available' || updateStatus?.state === 'error') && updateStatus?.update && (
+                  <button className="pill-btn" onClick={runUpdateDownload} disabled={updateBusy || updateStatus?.state === 'downloading'}>
+                    {updateStatus?.state === 'downloading' ? 'Downloading…' : 'Download update'}
+                  </button>
+                )}
+                {updateStatus?.state === 'downloaded' && (
+                  <button className="pill-btn" onClick={runUpdateInstall} disabled={updateBusy}>
+                    Install &amp; restart
+                  </button>
+                )}
+                {updateStatus?.state === 'downloaded' && (
+                  <button className="pill-btn" onClick={discardUpdateFile} disabled={updateBusy}>Discard installer</button>
+                )}
+                {updateStatus?.update && updateStatus?.state !== 'downloaded' && (
+                  <button className="pill-btn" onClick={skipUpdateVersion} disabled={updateBusy}>Skip this version</button>
+                )}
+                {updateStatus?.update?.tag && (
+                  <button className="pill-btn" onClick={openReleaseNotes}>Release notes</button>
+                )}
+                {updateNotice && <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{updateNotice}</span>}
+              </div>
+
+              {updateStatus?.error && (
+                <div style={{ fontSize: 11.5, color: '#d18b7b', fontFamily: 'JetBrains Mono, monospace' }}>
+                  {updateStatus.error}
+                </div>
+              )}
+            </div>
+          </SectionBlock>
+        )}
+
         {section === 'about' && (
           <SectionBlock title="AETHER Browser" subtitle="Next-Generation Monochromatic Titanium & Glass Browser.">
             <div style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--text-secondary)' }}>
-              <div><strong>Version:</strong> 1.0.0 (2027 Architecture)</div>
+              <div><strong>Version:</strong> {updateStatus?.currentVersion || '1.0.0'} (2027 Architecture)</div>
               <div><strong>Engine:</strong> Chromium + Electron WebContentsView</div>
               <div><strong>AI Companion:</strong> ATTENDENT Modular Engine</div>
             </div>

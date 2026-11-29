@@ -16,6 +16,18 @@ import {
   restoreStandardProfile,
   schedulePerformanceRestart,
 } from './engine/performance';
+import {
+  buildStatus,
+  checkForUpdates,
+  discardUpdate,
+  downloadUpdate,
+  installUpdate,
+  setAutoCheck,
+  setAutoDownload,
+  setUpdaterSink,
+  skipUpdate,
+  startAutoCheck,
+} from './engine/updater';
 
 // Must run before app.ready: Chromium ignores these switches once launched.
 if (store.getSettings().performanceMode) applyPerformanceSwitches();
@@ -119,6 +131,13 @@ app.whenReady().then(() => {
   mainWindow = createMainWindow(isDev);
   adBlocker.init(mainWindow);
   miniPlayer.attachMainWindow(mainWindow);
+
+  setUpdaterSink((status) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) window.webContents.send('update:state', status);
+    }
+  });
+  startAutoCheck();
 
   const initialUrl = extractUrlFromArgv(process.argv);
 
@@ -275,6 +294,16 @@ function registerIpcHandlers() {
   ipcMain.handle('defaultBrowser:status', () => getDefaultBrowserStatus());
   ipcMain.handle('defaultBrowser:set', () => requestDefaultBrowser());
   ipcMain.handle('defaultBrowser:settings', () => shell.openExternal(DEFAULT_APPS_URL));
+
+  // Updater — GitHub Releases feed, staged installer, checksum verification.
+  ipcMain.handle('update:status', () => buildStatus());
+  ipcMain.handle('update:check', () => checkForUpdates());
+  ipcMain.handle('update:download', () => downloadUpdate());
+  ipcMain.handle('update:install', () => installUpdate());
+  ipcMain.handle('update:discard', () => discardUpdate());
+  ipcMain.handle('update:skip', () => skipUpdate());
+  ipcMain.handle('update:set-auto-check', (_ev, enabled) => setAutoCheck(Boolean(enabled)));
+  ipcMain.handle('update:set-auto-download', (_ev, enabled) => setAutoDownload(Boolean(enabled)));
 
   // Settings & Browser data
   ipcMain.handle('settings:get', () => store.getSettings());

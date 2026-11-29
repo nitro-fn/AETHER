@@ -126,6 +126,7 @@ function cdp(ws) {
       const transparency = window.aether && window.aether.transparency ? await window.aether.transparency.getState() : null;
       const perf = window.aether && window.aether.performance ? await window.aether.performance.status() : null;
       const incognito = window.aether && window.aether.incognito ? await window.aether.incognito.state() : null;
+      const update = window.aether && window.aether.update ? await window.aether.update.status() : null;
       const shell = document.querySelector('.aether-shell');
       return {
         theme: document.documentElement.getAttribute('data-theme'),
@@ -139,6 +140,9 @@ function cdp(ws) {
         hasMiniBridge: !!window.aether?.miniPlayer,
         hasPerfBridge: !!window.aether?.performance,
         hasIncognitoBridge: !!window.aether?.incognito,
+        hasUpdateBridge: !!window.aether?.update,
+        updateState: update ? update.state : null,
+        updatePlatform: update ? update.platform : null,
         incognitoActive: incognito ? incognito.active : null,
         incognitoCount: incognito ? incognito.count : null,
         incognitoPartition: incognito ? incognito.partition : null,
@@ -181,7 +185,7 @@ function cdp(ws) {
   }
 
   console.log('INSTALL_RESULT ' + JSON.stringify({
-    ok: result.result.value.rootChildren > 0 && result.result.value.textLen > 100 && result.result.value.shieldEnabled === true && result.result.value.hasSearchBridge === true && result.result.value.hasMiniBridge === true && result.result.value.hasPerfBridge === true && result.result.value.hasIncognitoBridge === true && result.result.value.incognitoPartition === 'aether-incognito' && result.result.value.searchEnabled === true && result.result.value.performanceEnabled === false && result.result.value.hibernateAfterMs === 90000 && result.result.value.effectiveOpacity !== null && removed && cdpErrors.length === 0,
+    ok: result.result.value.rootChildren > 0 && result.result.value.textLen > 100 && result.result.value.shieldEnabled === true && result.result.value.hasSearchBridge === true && result.result.value.hasMiniBridge === true && result.result.value.hasPerfBridge === true && result.result.value.hasIncognitoBridge === true && result.result.value.hasUpdateBridge === true && result.result.value.updatePlatform === 'win32' && result.result.value.incognitoPartition === 'aether-incognito' && result.result.value.searchEnabled === true && result.result.value.performanceEnabled === false && result.result.value.hibernateAfterMs === 90000 && result.result.value.effectiveOpacity !== null && removed && cdpErrors.length === 0,
     status,
     installedFiles: required.length,
     app: result.result.value,

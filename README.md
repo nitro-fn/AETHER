@@ -24,11 +24,12 @@ npm run verify:incognito
 npm run verify:perf
 npm run verify:installed
 npm run verify:default
+npm run verify:update
 npm run build:extensions
 npm run verify:extensions
 ```
 
-`verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
+`verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, and discard. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
 
 ## Performance profile
 
@@ -48,6 +49,22 @@ Installer switches:
 - `/set-default <path-to-Aether.exe>` — refresh registration and open the Windows default-apps page.
 - `/default-browser-status` — prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
 - `/uninstall <dir> [/silent]` — remove shortcuts, registry entries, and schedule directory cleanup.
+
+## Self-updater
+
+The **Updates** section in Settings checks `https://api.github.com/repos/nitro-fn/AETHER/releases/latest` six seconds after launch when auto-check is enabled. It compares the release tag against `app.getVersion()`, selects `Aether-Setup-<version>.exe`, resolves the `.sha256` sidecar asset, downloads the installer to `%APPDATA%\Aether\updates`, verifies SHA-256 before staging, and launches a silent reinstall only after the user clicks **Install & restart**. `Skip this version`, `Discard installer`, auto-check, and auto-download are persisted in the browser store.
+
+`AETHER_UPDATE_FEED_URL` points the updater at an alternative GitHub-compatible feed. `AETHER_UPDATE_AUTO_CHECK=0` and `AETHER_UPDATE_AUTO_DOWNLOAD=1` override stored preferences for managed rollouts. `verify:update` uses both overrides against a local feed and does not touch the production release channel.
+
+Prepare and publish a release asset set after `npm run build:installer`:
+
+```powershell
+npm run release:prepare
+$env:GITHUB_TOKEN = "github-token-with-repo-scope"
+npm run release:publish
+```
+
+`release:prepare` copies `Aether-Setup-<version>.exe` from Downloads into `release/`, writes `Aether-Setup-<version>.exe.sha256`, `latest.json`, and `RELEASE_NOTES.md`. `release:publish` creates or updates the `v<version>` GitHub Release and uploads the installer, checksum, feed, and notes. The checksum sidecar is the trust anchor — releases without it are rejected by the updater.
 
 ## Extension store family
 

@@ -18,9 +18,12 @@
     "verify:perf": "node scripts/verify-perf.cjs",
     "verify:default": "node scripts/verify-default-browser.cjs",
     "verify:installed": "node scripts/verify-installed.cjs",
+    "verify:update": "node scripts/verify-update.cjs",
     "build:installer": "npm run build && node scripts/build-installer.cjs",
     "build:extensions": "node scripts/generate-extensions.cjs",
     "verify:extensions": "node scripts/verify-extensions.cjs",
+    "release:prepare": "node scripts/prepare-release.cjs",
+    "release:publish": "node scripts/publish-release.cjs",
     "build:ios": "npm run build && bash scripts/build-ios.sh"
   },
   "dependencies": {

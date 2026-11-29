@@ -49,6 +49,23 @@ const api = {
     openSettings: () => ipcRenderer.invoke('defaultBrowser:settings'),
   },
 
+  // Self-updater: GitHub Releases check, verified download, staged install
+  update: {
+    status: () => ipcRenderer.invoke('update:status'),
+    check: () => ipcRenderer.invoke('update:check'),
+    download: () => ipcRenderer.invoke('update:download'),
+    install: () => ipcRenderer.invoke('update:install'),
+    discard: () => ipcRenderer.invoke('update:discard'),
+    skip: () => ipcRenderer.invoke('update:skip'),
+    setAutoCheck: (enabled: boolean) => ipcRenderer.invoke('update:set-auto-check', enabled),
+    setAutoDownload: (enabled: boolean) => ipcRenderer.invoke('update:set-auto-download', enabled),
+    onStateChange: (cb: (status: any) => void) => {
+      const listener = (_: unknown, status: any) => cb(status);
+      ipcRenderer.on('update:state', listener);
+      return () => ipcRenderer.removeListener('update:state', listener);
+    },
+  },
+
   // Tab management
   tabs: {
     list: () => ipcRenderer.invoke('tabs:list'),
