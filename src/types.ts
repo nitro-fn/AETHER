@@ -19,10 +19,24 @@ export interface TabInfo {
   isSecure: boolean;
 }
 
+export type TabShape = 'flat' | 'soft' | 'rounded' | 'pill';
+export type TabBackgroundMode = 'theme' | 'solid' | 'glass' | 'gradient' | 'image';
+export type TabIndicator = 'none' | 'underline' | 'top' | 'glow' | 'border';
+export type TabHoverEffect = 'fade' | 'lift' | 'glow' | 'slide';
+export type TabAnimation = 'instant' | 'snap' | 'smooth' | 'elastic';
+export type TabTextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+export type BackgroundFit = 'cover' | 'contain' | 'stretch' | 'tile';
+export type BackgroundPosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
+
 export interface BrowserSettings {
   theme: 'dark' | 'light';
   accentColor: string;
   backgroundColor: string;
+  backgroundImage: string;
+  backgroundImageFit: BackgroundFit;
+  backgroundImagePosition: BackgroundPosition;
+  backgroundImageOpacity: number;
+  backgroundImageBlur: number;
   transparencyEnabled: boolean;
   windowOpacity: number;
   backdropMaterial: 'acrylic' | 'mica' | 'tabbed' | 'none';
@@ -36,6 +50,55 @@ export interface BrowserSettings {
   showTabPreviews: boolean;
   compactMode: boolean;
   performanceMode: boolean;
+  tabShape: TabShape;
+  tabWidth: number;
+  tabMinWidth: number;
+  tabMaxWidth: number;
+  tabHeight: number;
+  tabSpacing: number;
+  tabRadius: number;
+  tabFontSize: number;
+  tabFontWeight: number;
+  tabFontFamily: string;
+  tabFontStyle: 'normal' | 'italic';
+  tabTextTransform: TabTextTransform;
+  tabLetterSpacing: number;
+  tabTextColor: string;
+  tabInactiveOpacity: number;
+  tabBackgroundMode: TabBackgroundMode;
+  tabBackgroundColor: string;
+  tabBackgroundImage: string;
+  tabBackgroundFit: BackgroundFit;
+  tabBackgroundPosition: BackgroundPosition;
+  tabBackgroundOpacity: number;
+  tabBackgroundBlur: number;
+  tabBackgroundBrightness: number;
+  tabBorderWidth: number;
+  tabBorderColor: string;
+  tabShadow: number;
+  tabIndicator: TabIndicator;
+  tabHoverEffect: TabHoverEffect;
+  tabAnimation: TabAnimation;
+  tabShowFavicon: boolean;
+  tabShowTitle: boolean;
+  tabShowCloseButton: boolean;
+  tabCloseOnHover: boolean;
+  tabShowGroupLabels: boolean;
+  tabShowSecureIcon: boolean;
+  tabFaviconSize: number;
+  tabPreviewWidth: number;
+  tabPreviewHeight: number;
+  tabPreviewDelay: number;
+  tabPreviewOpacity: number;
+  tabStripBackgroundMode: 'theme' | 'solid' | 'gradient' | 'image';
+  tabStripBackgroundColor: string;
+  tabStripBackgroundImage: string;
+  tabStripBackgroundOpacity: number;
+  tabStripBlur: number;
+  verticalTabWidth: number;
+  verticalTabHeight: number;
+  verticalTabGap: number;
+  verticalTabAlign: 'left' | 'center' | 'right';
 }
 
 export interface BookmarkItem {

@@ -91,6 +91,26 @@ body,
   backdrop-filter: blur(28px) saturate(120%);
 }
 
+.aether-shell.custom-background::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--bg-custom-image);
+  background-size: var(--bg-custom-image-size, cover);
+  background-position: var(--bg-custom-image-position, center);
+  background-repeat: var(--bg-custom-image-repeat, no-repeat);
+  opacity: var(--bg-custom-image-opacity, 0.45);
+  filter: blur(var(--bg-custom-image-blur, 0px));
+  transform: scale(1.02);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aether-shell.custom-background > * {
+  position: relative;
+  z-index: 1;
+}
+
 /* Frameless window dragging. Applied to chrome strips only, never the whole shell. */
 .drag-region {
   -webkit-app-region: drag;

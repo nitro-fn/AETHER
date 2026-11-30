@@ -1,4 +1,6 @@
-// Focused verification for Windows default-browser registration.
+// Focused verification for Windows default-browser capability and registration.
+// The final UserChoice write belongs to Windows Settings, so this checks the
+// installer can register and offer Aether and that live association hashes are valid.
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -9,6 +11,13 @@ const downloads = path.join(process.env.USERPROFILE || path.join(root, '..'), 'D
 const installer = path.join(downloads, `Aether-Setup-${version}.exe`);
 const hashTool = path.join(root, 'tools', 'UserChoiceLatestHash.exe');
 const progId = 'AetherHTML';
+const localAppData = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || root, 'AppData', 'Local');
+const appExeCandidates = [
+  process.env.AETHER_EXE,
+  path.join(localAppData, 'Programs', 'Aether', 'Aether.exe'),
+  path.join(root, 'build', 'app', 'Aether.exe'),
+].filter(Boolean);
+const appExe = appExeCandidates.find((candidate) => fs.existsSync(candidate));
 
 function run(cmd, args) {
   return spawnSync(cmd, args, { encoding: 'utf8', windowsHide: true });
@@ -32,22 +41,32 @@ function readChoiceProgId(assoc) {
   return match ? match[1] : null;
 }
 
-function verifyHash(assoc) {
+function readHashVerification(assoc) {
   assert(fs.existsSync(hashTool), `hash helper present: ${hashTool}`);
   const res = run(hashTool, ['-verify', assoc]);
   const output = `${res.stdout || ''}${res.stderr || ''}`;
-  assert(res.status === 0 && /match:\s*true/i.test(output), `signed UserChoiceLatest hash valid for ${assoc}`);
+  const match = output.match(/match:\s*(true|false)/i);
+  return {
+    available: Boolean(match),
+    valid: match ? match[1].toLowerCase() === 'true' : false,
+    output,
+  };
 }
 
 assert(fs.existsSync(installer), `installer present: ${installer}`);
+assert(Boolean(appExe), `Aether executable present: ${appExeCandidates.join(' | ')}`);
 
 const status = run(installer, ['/default-browser-status']);
 assert(status.status === 0, 'installer status command succeeds');
-assert((status.stdout || '').trim() === '1', 'installer reports Aether as default browser');
+const initialStatus = (status.stdout || '').trim();
+assert(initialStatus === '0' || initialStatus === '1', `installer reports a valid default state: ${initialStatus}`);
 
-for (const assoc of ['http', 'https', '.html', '.htm']) {
-  assert(readChoiceProgId(assoc) === progId, `${assoc} UserChoiceLatest ProgId is ${progId}`);
-  verifyHash(assoc);
+if (initialStatus !== '1') {
+  const setDefault = run(installer, ['/set-default', appExe]);
+  assert(setDefault.status === 0, 'installer offers Aether through the Windows default-apps flow');
+  const afterStatus = run(installer, ['/default-browser-status']);
+  assert(afterStatus.status === 0, 'installer status command succeeds after set-default');
+  assert(['0', '1'].includes((afterStatus.stdout || '').trim()), 'installer reports a valid state after set-default');
 }
 
 const command = run('reg', ['query', `HKCU\\Software\\Classes\\${progId}\\shell\\open\\command`, '/ve']);
@@ -56,4 +75,25 @@ assert(command.status === 0 && /Aether\.exe/i.test(command.stdout || ''), 'Aethe
 const registered = run('reg', ['query', 'HKCU\\Software\\RegisteredApplications', '/v', 'Aether']);
 assert(registered.status === 0 && /Software\\Aether\\Capabilities/i.test(registered.stdout || ''), 'Aether registered in RegisteredApplications');
 
-console.log('Default browser verification passed.');
+const startMenu = run('reg', ['query', 'HKCU\\Software\\Clients\\StartMenuInternet\\Aether\\shell\\open\\command', '/ve']);
+assert(startMenu.status === 0 && /Aether\.exe/i.test(startMenu.stdout || ''), 'Aether registered as a Start Menu internet client');
+
+const appPath = run('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\Aether.exe', '/ve']);
+assert(appPath.status === 0 && /Aether\.exe/i.test(appPath.stdout || ''), 'Aether App Path resolvable');
+
+let validHashes = 0;
+for (const assoc of ['http', 'https', '.html', '.htm']) {
+  const currentProgId = readChoiceProgId(assoc);
+  const hash = readHashVerification(assoc);
+  if (hash.available) {
+    assert(hash.valid, `signed UserChoiceLatest hash valid for ${assoc}`);
+    validHashes += 1;
+  }
+  if (currentProgId === progId) {
+    assert(hash.available && hash.valid, `Aether association hash valid for ${assoc}`);
+  }
+  console.log(`INFO ${assoc} current ProgId: ${currentProgId || 'none'}`);
+}
+assert(validHashes >= 1, 'at least one signed UserChoiceLatest association hash verifies');
+
+console.log('Default browser capability verification passed.');

@@ -98,10 +98,27 @@ function luminance(rgb: Rgb): number {
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
+function cssUrl(value: string): string {
+  if (!value) return 'none';
+  return `url("${value.replace(/"/g, '%22').replace(/[\r\n]/g, '')}")`;
+}
+
+function cssFit(fit: BrowserSettings['backgroundImageFit']): string {
+  if (fit === 'stretch') return '100% 100%';
+  if (fit === 'tile') return 'auto';
+  return fit;
+}
+
 function applyThemeSettings(settings: BrowserSettings): void {
   const root = document.documentElement;
   root.setAttribute('data-theme', settings.theme);
   root.style.colorScheme = settings.theme;
+  root.style.setProperty('--bg-custom-image', cssUrl(settings.backgroundImage));
+  root.style.setProperty('--bg-custom-image-size', cssFit(settings.backgroundImageFit));
+  root.style.setProperty('--bg-custom-image-repeat', settings.backgroundImageFit === 'tile' ? 'repeat' : 'no-repeat');
+  root.style.setProperty('--bg-custom-image-position', settings.backgroundImagePosition);
+  root.style.setProperty('--bg-custom-image-opacity', String(settings.backgroundImageOpacity));
+  root.style.setProperty('--bg-custom-image-blur', `${settings.backgroundImageBlur}px`);
 
   const accent = colorToRgb(settings.accentColor);
   if (accent) {
@@ -148,6 +165,11 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   theme: 'dark',
   accentColor: '',
   backgroundColor: '',
+  backgroundImage: '',
+  backgroundImageFit: 'cover',
+  backgroundImagePosition: 'center',
+  backgroundImageOpacity: 0.45,
+  backgroundImageBlur: 0,
   transparencyEnabled: true,
   windowOpacity: 0.94,
   backdropMaterial: 'acrylic',
@@ -161,6 +183,55 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   showTabPreviews: true,
   compactMode: false,
   performanceMode: false,
+  tabShape: 'rounded',
+  tabWidth: 132,
+  tabMinWidth: 86,
+  tabMaxWidth: 210,
+  tabHeight: 32,
+  tabSpacing: 2,
+  tabRadius: 9,
+  tabFontSize: 12,
+  tabFontWeight: 400,
+  tabFontFamily: '',
+  tabFontStyle: 'normal',
+  tabTextTransform: 'none',
+  tabLetterSpacing: 0,
+  tabTextColor: '',
+  tabInactiveOpacity: 0.78,
+  tabBackgroundMode: 'theme',
+  tabBackgroundColor: '',
+  tabBackgroundImage: '',
+  tabBackgroundFit: 'cover',
+  tabBackgroundPosition: 'center',
+  tabBackgroundOpacity: 0.82,
+  tabBackgroundBlur: 0,
+  tabBackgroundBrightness: 1,
+  tabBorderWidth: 1,
+  tabBorderColor: '',
+  tabShadow: 0,
+  tabIndicator: 'none',
+  tabHoverEffect: 'fade',
+  tabAnimation: 'smooth',
+  tabShowFavicon: true,
+  tabShowTitle: true,
+  tabShowCloseButton: true,
+  tabCloseOnHover: true,
+  tabShowGroupLabels: true,
+  tabShowSecureIcon: false,
+  tabFaviconSize: 14,
+  tabPreviewWidth: 240,
+  tabPreviewHeight: 150,
+  tabPreviewDelay: 320,
+  tabPreviewOpacity: 0.94,
+  tabStripBackgroundMode: 'theme',
+  tabStripBackgroundColor: '',
+  tabStripBackgroundImage: '',
+  tabStripBackgroundOpacity: 0.5,
+  tabStripBlur: 18,
+  verticalTabWidth: 224,
+  verticalTabHeight: 32,
+  verticalTabGap: 4,
+  verticalTabAlign: 'left',
 };
 
 export const App: React.FC = () => {
@@ -215,7 +286,7 @@ export const App: React.FC = () => {
   // Drive the CSS variable layer. Without this attribute every theme token is undefined.
   useEffect(() => {
     applyThemeSettings(settings);
-  }, [settings.theme, settings.accentColor, settings.backgroundColor]);
+  }, [settings]);
 
   const applyUpdateStatus = (status: any) => {
     setUpdateStatus(status);
@@ -309,8 +380,9 @@ export const App: React.FC = () => {
   // Synchronize native WebContentsView bounds with UI layout
   useEffect(() => {
     if (!window.aether) return;
-    const top = settings.verticalTabs ? 46 + 38 : 38 + 46;
-    const left = (settings.sidebarOpen ? 280 : 0) + (settings.verticalTabs ? 224 : 0);
+    const titleHeight = settings.verticalTabs ? 38 : Math.max(38, settings.tabHeight + 6);
+    const top = titleHeight + 46;
+    const left = (settings.sidebarOpen ? 280 : 0) + (settings.verticalTabs ? settings.verticalTabWidth : 0);
     const right = attendentOpen ? 370 : 0;
     window.aether.window.setLayoutBounds({
       left,
@@ -319,7 +391,14 @@ export const App: React.FC = () => {
       bottom: 0,
       hideWebView: isInternalPage,
     });
-  }, [settings.sidebarOpen, settings.verticalTabs, attendentOpen, isInternalPage]);
+  }, [
+    settings.sidebarOpen,
+    settings.verticalTabs,
+    settings.tabHeight,
+    settings.verticalTabWidth,
+    attendentOpen,
+    isInternalPage,
+  ]);
 
   const updateSettings = async (patch: Partial<BrowserSettings>) => {
     const updated = await window.aether.browser.updateSettings(patch);
@@ -423,7 +502,7 @@ export const App: React.FC = () => {
     <div
       className={`aether-shell ${settings.transparencyEnabled ? 'transparent-mode' : ''} ${
         incognitoActive ? 'incognito-mode' : ''
-      }`}
+      } ${settings.backgroundImage ? 'custom-background' : ''}`}
     >
       {incognitoCue > 0 && <IncognitoOverlay cue={incognitoCue} />}
 
@@ -443,7 +522,7 @@ export const App: React.FC = () => {
       <div
         className="drag-region"
         style={{
-          height: 38,
+          height: settings.verticalTabs ? 38 : Math.max(38, settings.tabHeight + 6),
           display: 'flex',
           alignItems: 'center',
           paddingLeft: 12,
@@ -483,6 +562,7 @@ export const App: React.FC = () => {
             groups={groups}
             activeTabId={activeTabId}
             vertical={false}
+            customization={settings}
             showPreviews={settings.showTabPreviews}
             onSelect={(id) => window.aether.tabs.switch(id)}
             onClose={(id) => window.aether.tabs.close(id)}
@@ -544,6 +624,7 @@ export const App: React.FC = () => {
             groups={groups}
             activeTabId={activeTabId}
             vertical={true}
+            customization={settings}
             showPreviews={settings.showTabPreviews}
             onSelect={(id) => window.aether.tabs.switch(id)}
             onClose={(id) => window.aether.tabs.close(id)}

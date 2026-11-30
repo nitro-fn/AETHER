@@ -2,10 +2,24 @@ import { app, safeStorage } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 
+export type TabShape = 'flat' | 'soft' | 'rounded' | 'pill';
+export type TabBackgroundMode = 'theme' | 'solid' | 'glass' | 'gradient' | 'image';
+export type TabIndicator = 'none' | 'underline' | 'top' | 'glow' | 'border';
+export type TabHoverEffect = 'fade' | 'lift' | 'glow' | 'slide';
+export type TabAnimation = 'instant' | 'snap' | 'smooth' | 'elastic';
+export type TabTextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
+export type BackgroundFit = 'cover' | 'contain' | 'stretch' | 'tile';
+export type BackgroundPosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
+
 export interface BrowserSettings {
   theme: 'dark' | 'light';
   accentColor: string;
   backgroundColor: string;
+  backgroundImage: string;
+  backgroundImageFit: BackgroundFit;
+  backgroundImagePosition: BackgroundPosition;
+  backgroundImageOpacity: number;
+  backgroundImageBlur: number;
   transparencyEnabled: boolean;
   windowOpacity: number; // 0.35 to 1.0
   backdropMaterial: 'acrylic' | 'mica' | 'tabbed' | 'none';
@@ -19,6 +33,55 @@ export interface BrowserSettings {
   showTabPreviews: boolean;
   compactMode: boolean;
   performanceMode: boolean;
+  tabShape: TabShape;
+  tabWidth: number;
+  tabMinWidth: number;
+  tabMaxWidth: number;
+  tabHeight: number;
+  tabSpacing: number;
+  tabRadius: number;
+  tabFontSize: number;
+  tabFontWeight: number;
+  tabFontFamily: string;
+  tabFontStyle: 'normal' | 'italic';
+  tabTextTransform: TabTextTransform;
+  tabLetterSpacing: number;
+  tabTextColor: string;
+  tabInactiveOpacity: number;
+  tabBackgroundMode: TabBackgroundMode;
+  tabBackgroundColor: string;
+  tabBackgroundImage: string;
+  tabBackgroundFit: BackgroundFit;
+  tabBackgroundPosition: BackgroundPosition;
+  tabBackgroundOpacity: number;
+  tabBackgroundBlur: number;
+  tabBackgroundBrightness: number;
+  tabBorderWidth: number;
+  tabBorderColor: string;
+  tabShadow: number;
+  tabIndicator: TabIndicator;
+  tabHoverEffect: TabHoverEffect;
+  tabAnimation: TabAnimation;
+  tabShowFavicon: boolean;
+  tabShowTitle: boolean;
+  tabShowCloseButton: boolean;
+  tabCloseOnHover: boolean;
+  tabShowGroupLabels: boolean;
+  tabShowSecureIcon: boolean;
+  tabFaviconSize: number;
+  tabPreviewWidth: number;
+  tabPreviewHeight: number;
+  tabPreviewDelay: number;
+  tabPreviewOpacity: number;
+  tabStripBackgroundMode: 'theme' | 'solid' | 'gradient' | 'image';
+  tabStripBackgroundColor: string;
+  tabStripBackgroundImage: string;
+  tabStripBackgroundOpacity: number;
+  tabStripBlur: number;
+  verticalTabWidth: number;
+  verticalTabHeight: number;
+  verticalTabGap: number;
+  verticalTabAlign: 'left' | 'center' | 'right';
 }
 
 export type AdBlockCategory = 'ads' | 'trackers' | 'annoyances' | 'malware' | 'telemetry';
@@ -265,6 +328,11 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   theme: 'dark',
   accentColor: '',
   backgroundColor: '',
+  backgroundImage: '',
+  backgroundImageFit: 'cover',
+  backgroundImagePosition: 'center',
+  backgroundImageOpacity: 0.45,
+  backgroundImageBlur: 0,
   transparencyEnabled: true,
   windowOpacity: 0.94,
   backdropMaterial: 'acrylic',
@@ -278,7 +346,210 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   showTabPreviews: true,
   compactMode: false,
   performanceMode: false,
+  tabShape: 'rounded',
+  tabWidth: 132,
+  tabMinWidth: 86,
+  tabMaxWidth: 210,
+  tabHeight: 32,
+  tabSpacing: 2,
+  tabRadius: 9,
+  tabFontSize: 12,
+  tabFontWeight: 400,
+  tabFontFamily: '',
+  tabFontStyle: 'normal',
+  tabTextTransform: 'none',
+  tabLetterSpacing: 0,
+  tabTextColor: '',
+  tabInactiveOpacity: 0.78,
+  tabBackgroundMode: 'theme',
+  tabBackgroundColor: '',
+  tabBackgroundImage: '',
+  tabBackgroundFit: 'cover',
+  tabBackgroundPosition: 'center',
+  tabBackgroundOpacity: 0.82,
+  tabBackgroundBlur: 0,
+  tabBackgroundBrightness: 1,
+  tabBorderWidth: 1,
+  tabBorderColor: '',
+  tabShadow: 0,
+  tabIndicator: 'none',
+  tabHoverEffect: 'fade',
+  tabAnimation: 'smooth',
+  tabShowFavicon: true,
+  tabShowTitle: true,
+  tabShowCloseButton: true,
+  tabCloseOnHover: true,
+  tabShowGroupLabels: true,
+  tabShowSecureIcon: false,
+  tabFaviconSize: 14,
+  tabPreviewWidth: 240,
+  tabPreviewHeight: 150,
+  tabPreviewDelay: 320,
+  tabPreviewOpacity: 0.94,
+  tabStripBackgroundMode: 'theme',
+  tabStripBackgroundColor: '',
+  tabStripBackgroundImage: '',
+  tabStripBackgroundOpacity: 0.5,
+  tabStripBlur: 18,
+  verticalTabWidth: 224,
+  verticalTabHeight: 32,
+  verticalTabGap: 4,
+  verticalTabAlign: 'left',
 };
+
+function clampSetting(value: any, min: number, max: number, fallback: number): number {
+  const num = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+function enumSetting<T extends string>(value: any, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+function boolSetting(value: any, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function normalizeImageSource(input: any): string {
+  if (typeof input !== 'string') return '';
+  const value = input.trim();
+  if (!value || value.length > 12_000_000) return '';
+  if (/^data:image\/(png|jpeg|jpg|gif|webp|bmp|avif);base64,[A-Za-z0-9+/=]+$/i.test(value)) return value;
+  try {
+    const parsed = new URL(value);
+    if (['http:', 'https:', 'file:'].includes(parsed.protocol)) return value;
+  } catch {
+    // Not a usable background source.
+  }
+  return '';
+}
+
+function normalizeFontFamily(input: any): string {
+  if (typeof input !== 'string') return '';
+  const value = input.trim().replace(/[;{}<>]/g, '').slice(0, 160);
+  return /^[\w\s,'"-]+$/.test(value) ? value : '';
+}
+
+function normalizeSettings(input: any): BrowserSettings {
+  const raw = input && typeof input === 'object' ? input : {};
+  return {
+    ...DEFAULT_SETTINGS,
+    ...raw,
+    theme: enumSetting(raw.theme, ['dark', 'light'] as const, DEFAULT_SETTINGS.theme),
+    accentColor: normalizeThemeColor(raw.accentColor),
+    backgroundColor: normalizeThemeColor(raw.backgroundColor),
+    backgroundImage: normalizeImageSource(raw.backgroundImage),
+    backdropMaterial: enumSetting(
+      raw.backdropMaterial,
+      ['acrylic', 'mica', 'tabbed', 'none'] as const,
+      DEFAULT_SETTINGS.backdropMaterial
+    ),
+    searchEngine: enumSetting(
+      raw.searchEngine,
+      ['google', 'duckduckgo', 'bing', 'perplexity', 'aether'] as const,
+      DEFAULT_SETTINGS.searchEngine
+    ),
+    windowOpacity: clampSetting(raw.windowOpacity, 0.35, 1, DEFAULT_SETTINGS.windowOpacity),
+    backgroundImageOpacity: clampSetting(raw.backgroundImageOpacity, 0.05, 1, DEFAULT_SETTINGS.backgroundImageOpacity),
+    backgroundImageBlur: clampSetting(raw.backgroundImageBlur, 0, 40, DEFAULT_SETTINGS.backgroundImageBlur),
+    transparencyEnabled: boolSetting(raw.transparencyEnabled, DEFAULT_SETTINGS.transparencyEnabled),
+    verticalTabs: boolSetting(raw.verticalTabs, DEFAULT_SETTINGS.verticalTabs),
+    sidebarOpen: boolSetting(raw.sidebarOpen, DEFAULT_SETTINGS.sidebarOpen),
+    blockTrackers: boolSetting(raw.blockTrackers, DEFAULT_SETTINGS.blockTrackers),
+    httpsOnly: boolSetting(raw.httpsOnly, DEFAULT_SETTINGS.httpsOnly),
+    hardwareAcceleration: boolSetting(raw.hardwareAcceleration, DEFAULT_SETTINGS.hardwareAcceleration),
+    showTabPreviews: boolSetting(raw.showTabPreviews, DEFAULT_SETTINGS.showTabPreviews),
+    compactMode: boolSetting(raw.compactMode, DEFAULT_SETTINGS.compactMode),
+    performanceMode: boolSetting(raw.performanceMode, DEFAULT_SETTINGS.performanceMode),
+    tabShape: enumSetting(raw.tabShape, ['flat', 'soft', 'rounded', 'pill'] as const, DEFAULT_SETTINGS.tabShape),
+    tabWidth: clampSetting(raw.tabWidth, 60, 320, DEFAULT_SETTINGS.tabWidth),
+    tabMinWidth: clampSetting(raw.tabMinWidth, 36, 240, DEFAULT_SETTINGS.tabMinWidth),
+    tabMaxWidth: clampSetting(raw.tabMaxWidth, 80, 480, DEFAULT_SETTINGS.tabMaxWidth),
+    tabHeight: clampSetting(raw.tabHeight, 24, 56, DEFAULT_SETTINGS.tabHeight),
+    tabSpacing: clampSetting(raw.tabSpacing, 0, 18, DEFAULT_SETTINGS.tabSpacing),
+    tabRadius: clampSetting(raw.tabRadius, 0, 24, DEFAULT_SETTINGS.tabRadius),
+    tabFontSize: clampSetting(raw.tabFontSize, 9, 20, DEFAULT_SETTINGS.tabFontSize),
+    tabFontWeight: clampSetting(raw.tabFontWeight, 300, 800, DEFAULT_SETTINGS.tabFontWeight),
+    tabFontFamily: normalizeFontFamily(raw.tabFontFamily),
+    tabFontStyle: enumSetting(raw.tabFontStyle, ['normal', 'italic'] as const, DEFAULT_SETTINGS.tabFontStyle),
+    tabTextTransform: enumSetting(
+      raw.tabTextTransform,
+      ['none', 'uppercase', 'lowercase', 'capitalize'] as const,
+      DEFAULT_SETTINGS.tabTextTransform
+    ),
+    tabLetterSpacing: clampSetting(raw.tabLetterSpacing, -1, 3, DEFAULT_SETTINGS.tabLetterSpacing),
+    tabTextColor: normalizeThemeColor(raw.tabTextColor),
+    tabInactiveOpacity: clampSetting(raw.tabInactiveOpacity, 0.3, 1, DEFAULT_SETTINGS.tabInactiveOpacity),
+    tabBackgroundMode: enumSetting(
+      raw.tabBackgroundMode,
+      ['theme', 'solid', 'glass', 'gradient', 'image'] as const,
+      DEFAULT_SETTINGS.tabBackgroundMode
+    ),
+    tabBackgroundColor: normalizeThemeColor(raw.tabBackgroundColor),
+    tabBackgroundImage: normalizeImageSource(raw.tabBackgroundImage),
+    tabBackgroundFit: enumSetting(
+      raw.tabBackgroundFit,
+      ['cover', 'contain', 'stretch', 'tile'] as const,
+      DEFAULT_SETTINGS.tabBackgroundFit
+    ),
+    tabBackgroundPosition: enumSetting(
+      raw.tabBackgroundPosition,
+      ['center', 'top', 'bottom', 'left', 'right'] as const,
+      DEFAULT_SETTINGS.tabBackgroundPosition
+    ),
+    tabBackgroundOpacity: clampSetting(raw.tabBackgroundOpacity, 0.05, 1, DEFAULT_SETTINGS.tabBackgroundOpacity),
+    tabBackgroundBlur: clampSetting(raw.tabBackgroundBlur, 0, 30, DEFAULT_SETTINGS.tabBackgroundBlur),
+    tabBackgroundBrightness: clampSetting(raw.tabBackgroundBrightness, 0.4, 1.6, DEFAULT_SETTINGS.tabBackgroundBrightness),
+    tabBorderWidth: clampSetting(raw.tabBorderWidth, 0, 4, DEFAULT_SETTINGS.tabBorderWidth),
+    tabBorderColor: normalizeThemeColor(raw.tabBorderColor),
+    tabShadow: clampSetting(raw.tabShadow, 0, 32, DEFAULT_SETTINGS.tabShadow),
+    tabIndicator: enumSetting(
+      raw.tabIndicator,
+      ['none', 'underline', 'top', 'glow', 'border'] as const,
+      DEFAULT_SETTINGS.tabIndicator
+    ),
+    tabHoverEffect: enumSetting(
+      raw.tabHoverEffect,
+      ['fade', 'lift', 'glow', 'slide'] as const,
+      DEFAULT_SETTINGS.tabHoverEffect
+    ),
+    tabAnimation: enumSetting(
+      raw.tabAnimation,
+      ['instant', 'snap', 'smooth', 'elastic'] as const,
+      DEFAULT_SETTINGS.tabAnimation
+    ),
+    tabShowFavicon: boolSetting(raw.tabShowFavicon, DEFAULT_SETTINGS.tabShowFavicon),
+    tabShowTitle: boolSetting(raw.tabShowTitle, DEFAULT_SETTINGS.tabShowTitle),
+    tabShowCloseButton: boolSetting(raw.tabShowCloseButton, DEFAULT_SETTINGS.tabShowCloseButton),
+    tabCloseOnHover: boolSetting(raw.tabCloseOnHover, DEFAULT_SETTINGS.tabCloseOnHover),
+    tabShowGroupLabels: boolSetting(raw.tabShowGroupLabels, DEFAULT_SETTINGS.tabShowGroupLabels),
+    tabShowSecureIcon: boolSetting(raw.tabShowSecureIcon, DEFAULT_SETTINGS.tabShowSecureIcon),
+    tabFaviconSize: clampSetting(raw.tabFaviconSize, 8, 24, DEFAULT_SETTINGS.tabFaviconSize),
+    tabPreviewWidth: clampSetting(raw.tabPreviewWidth, 140, 420, DEFAULT_SETTINGS.tabPreviewWidth),
+    tabPreviewHeight: clampSetting(raw.tabPreviewHeight, 90, 300, DEFAULT_SETTINGS.tabPreviewHeight),
+    tabPreviewDelay: clampSetting(raw.tabPreviewDelay, 0, 1500, DEFAULT_SETTINGS.tabPreviewDelay),
+    tabPreviewOpacity: clampSetting(raw.tabPreviewOpacity, 0.2, 1, DEFAULT_SETTINGS.tabPreviewOpacity),
+    tabStripBackgroundMode: enumSetting(
+      raw.tabStripBackgroundMode,
+      ['theme', 'solid', 'gradient', 'image'] as const,
+      DEFAULT_SETTINGS.tabStripBackgroundMode
+    ),
+    tabStripBackgroundColor: normalizeThemeColor(raw.tabStripBackgroundColor),
+    tabStripBackgroundImage: normalizeImageSource(raw.tabStripBackgroundImage),
+    tabStripBackgroundOpacity: clampSetting(raw.tabStripBackgroundOpacity, 0.05, 1, DEFAULT_SETTINGS.tabStripBackgroundOpacity),
+    tabStripBlur: clampSetting(raw.tabStripBlur, 0, 40, DEFAULT_SETTINGS.tabStripBlur),
+    verticalTabWidth: clampSetting(raw.verticalTabWidth, 160, 360, DEFAULT_SETTINGS.verticalTabWidth),
+    verticalTabHeight: clampSetting(raw.verticalTabHeight, 24, 64, DEFAULT_SETTINGS.verticalTabHeight),
+    verticalTabGap: clampSetting(raw.verticalTabGap, 0, 20, DEFAULT_SETTINGS.verticalTabGap),
+    verticalTabAlign: enumSetting(
+      raw.verticalTabAlign,
+      ['left', 'center', 'right'] as const,
+      DEFAULT_SETTINGS.verticalTabAlign
+    ),
+    homepage: typeof raw.homepage === 'string' && raw.homepage.trim() ? raw.homepage : DEFAULT_SETTINGS.homepage,
+  };
+}
 
 const DEFAULT_DATA: StoreData = {
   settings: DEFAULT_SETTINGS,
@@ -332,18 +603,7 @@ class PersistentStore {
         return {
           ...DEFAULT_DATA,
           ...parsed,
-          settings: {
-            ...DEFAULT_SETTINGS,
-            ...(parsed.settings || {}),
-            searchEngine: ['google', 'duckduckgo', 'bing', 'perplexity', 'aether'].includes(
-              parsed.settings?.searchEngine
-            )
-              ? parsed.settings.searchEngine
-              : DEFAULT_SETTINGS.searchEngine,
-            accentColor: normalizeThemeColor(parsed.settings?.accentColor),
-            backgroundColor: normalizeThemeColor(parsed.settings?.backgroundColor),
-            performanceMode: parsed.settings?.performanceMode === true,
-          },
+          settings: normalizeSettings(parsed.settings),
           aiConfig: normalizeAIConfig(parsed.aiConfig),
           aetherSearch: normalizeAetherSearch(parsed.aetherSearch),
           adblock: normalizeAdBlock(parsed.adblock),
@@ -391,10 +651,7 @@ class PersistentStore {
   }
 
   updateSettings(patch: Partial<BrowserSettings>): BrowserSettings {
-    const safePatch: Partial<BrowserSettings> = { ...patch };
-    if ('accentColor' in safePatch) safePatch.accentColor = normalizeThemeColor(safePatch.accentColor);
-    if ('backgroundColor' in safePatch) safePatch.backgroundColor = normalizeThemeColor(safePatch.backgroundColor);
-    this.data.settings = { ...this.data.settings, ...safePatch };
+    this.data.settings = normalizeSettings({ ...this.data.settings, ...patch });
     this.save();
     return this.data.settings;
   }

@@ -26,15 +26,18 @@ npm run verify:perf
 npm run verify:installed
 npm run verify:default
 npm run verify:update
+npm run verify:tabs
 npm run build:extensions
 npm run verify:extensions
 ```
 
-`verify:ai` clears external credentials, boots the real app, and drives Attendent through the preload bridge to confirm Aether Core answers without an API key, calculates, explains concepts, handles questions outside its fact base, blocks cheat requests, blocks roleplay requests, and gives page-context guidance. `verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` checks the signed Windows `UserChoiceLatest` associations and installer status output. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, discard, missing-asset error reporting, and fallback feed recovery. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
+`verify:ai` clears external credentials, boots the real app, and drives Attendent through the preload bridge to confirm Aether Core answers without an API key, calculates, explains concepts, handles questions outside its fact base, blocks cheat requests, blocks roleplay requests, and gives page-context guidance. `verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` verifies Aether ProgId/capability registration, installer status output, App Paths resolution, and the signed Windows `UserChoiceLatest` hashes. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, discard, missing-asset error reporting, and fallback feed recovery. `verify:tabs` boots the real app and checks tab geometry, shape, typography, images, borders, persistence, and live CSS application. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
 
 ## Appearance
 
-`Settings → Appearance & Theme` sets the accent color and browser background independently of dark/light mode. Accent swatches and a color picker write `accentColor`; background swatches and a color picker write `backgroundColor`. A custom canvas derives chrome, surface, border, shadow, and text tokens from its luminance so light and dark custom backgrounds stay readable. `Reset theme colors` clears both overrides and restores the current theme defaults.
+`Settings → Appearance & Theme` sets the accent color and browser background independently of dark/light mode. Accent swatches and a color picker write `accentColor`; background swatches and a color picker write `backgroundColor`. A custom canvas derives chrome, surface, border, shadow, and text tokens from its luminance so light and dark custom backgrounds stay readable. `Custom Browser Background` accepts an uploaded image or URL and exposes fit, position, opacity, and blur controls. `Reset theme colors` clears both overrides and restores the current theme defaults.
+
+`Settings → Tab Customization` controls the tab strip and vertical rail: tab shape, fixed or adaptive width, height, minimum and maximum width, corner radius, spacing, material, surface color, opacity, glass blur, brightness, inactive opacity, borders, shadow, active indicator, hover effect, animations, typography, and favicon/title/close/group/secure-button visibility. Each tab, the horizontal strip, and the vertical rail can use a custom uploaded image or URL with fit and position controls. `Reset tab styles` restores the stock tab appearance. Geometry changes update the titlebar height and native window bounds so draggable space stays aligned with the configured tab height and rail width.
 
 ## Performance profile
 

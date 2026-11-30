@@ -92,6 +92,21 @@ const BACKGROUND_SWATCHES: ColorSwatch[] = [
   { label: 'Paper', value: '#F3F0E9' },
 ];
 
+const FIT_OPTIONS = [
+  { value: 'cover', label: 'Cover' },
+  { value: 'contain', label: 'Contain' },
+  { value: 'stretch', label: 'Stretch' },
+  { value: 'tile', label: 'Tile' },
+];
+
+const POSITION_OPTIONS = [
+  { value: 'center', label: 'Center' },
+  { value: 'top', label: 'Top' },
+  { value: 'bottom', label: 'Bottom' },
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+];
+
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   initialSection = 'appearance',
   settings,
@@ -282,7 +297,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     try {
       const status = await window.aether.update.check();
       setUpdateStatus(status);
-      flashNotice(setUpdateNotice, status?.state === 'available' ? `AETHER ${status.update.version} is available.` : 'AETHER is up to date.');
+      if (status?.error) flashNotice(setUpdateNotice, status.error);
+      else if (status?.state === 'available') flashNotice(setUpdateNotice, `AETHER ${status.update.version} is available.`);
+      else if (status?.state === 'skipped') flashNotice(setUpdateNotice, `Version ${status.skippedVersion} skipped.`);
+      else flashNotice(setUpdateNotice, 'AETHER is up to date.');
     } catch (err) {
       flashNotice(setUpdateNotice, String(err));
     } finally {
@@ -449,6 +467,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onChange={(backgroundColor) => onUpdateSettings({ backgroundColor })}
             />
 
+            <BackgroundPickerRow
+              label="Custom Browser Background"
+              description="Layer your own image behind the entire browser. Images stay on this device and persist in the browser profile."
+              value={settings.backgroundImage}
+              fit={settings.backgroundImageFit}
+              position={settings.backgroundImagePosition}
+              opacity={settings.backgroundImageOpacity}
+              blur={settings.backgroundImageBlur}
+              onChange={(backgroundImage) => onUpdateSettings({ backgroundImage })}
+              onFitChange={(backgroundImageFit) =>
+                onUpdateSettings({ backgroundImageFit: backgroundImageFit as BrowserSettings['backgroundImageFit'] })
+              }
+              onPositionChange={(backgroundImagePosition) =>
+                onUpdateSettings({
+                  backgroundImagePosition: backgroundImagePosition as BrowserSettings['backgroundImagePosition'],
+                })
+              }
+              onOpacityChange={(backgroundImageOpacity) => onUpdateSettings({ backgroundImageOpacity })}
+              onBlurChange={(backgroundImageBlur) => onUpdateSettings({ backgroundImageBlur })}
+            />
+
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 className="pill-btn"
@@ -541,14 +580,566 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {section === 'tabs' && (
-          <SectionBlock title="Tab Customization" subtitle="Configure tab layout and hover previews.">
-            <SettingRow label="Vertical Tab Mode" description="Display tabs in a sleek left rail instead of the top bar.">
-              <Toggle checked={settings.verticalTabs} onChange={(v) => onUpdateSettings({ verticalTabs: v })} />
-            </SettingRow>
-            <SettingRow label="Capture Tab Previews" description="Generate live Chromium page thumbnails for tabs.">
-              <Toggle checked={settings.showTabPreviews} onChange={(v) => onUpdateSettings({ showTabPreviews: v })} />
-            </SettingRow>
-          </SectionBlock>
+          <div className="animate-panel" style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+            <SectionBlock title="Tab Layout & Structure" subtitle="Shape the rail, sizing, density, and motion of every tab.">
+              <SettingRow label="Vertical Tab Mode" description="Display tabs in a sleek left rail instead of the top bar.">
+                <Toggle checked={settings.verticalTabs} onChange={(v) => onUpdateSettings({ verticalTabs: v })} />
+              </SettingRow>
+
+              <SelectSettingRow
+                label="Tab Shape"
+                description="Choose flat edges, softened corners, rounded chrome, or full pill tabs."
+                value={settings.tabShape}
+                options={[
+                  { value: 'flat', label: 'Flat' },
+                  { value: 'soft', label: 'Soft' },
+                  { value: 'rounded', label: 'Rounded' },
+                  { value: 'pill', label: 'Pill' },
+                ]}
+                onChange={(tabShape) => onUpdateSettings({ tabShape: tabShape as BrowserSettings['tabShape'] })}
+              />
+
+              <RangeSettingRow
+                label={`Tab Width (${settings.tabWidth}px)`}
+                description="Preferred width for each horizontal tab."
+                value={settings.tabWidth}
+                min={60}
+                max={320}
+                step={2}
+                onChange={(tabWidth) => onUpdateSettings({ tabWidth })}
+              />
+
+              <RangeSettingRow
+                label={`Minimum Tab Width (${settings.tabMinWidth}px)`}
+                description="Tabs never shrink below this width in a crowded strip."
+                value={settings.tabMinWidth}
+                min={36}
+                max={240}
+                step={2}
+                onChange={(tabMinWidth) => onUpdateSettings({ tabMinWidth })}
+              />
+
+              <RangeSettingRow
+                label={`Maximum Tab Width (${settings.tabMaxWidth}px)`}
+                description="Upper bound for expanded tabs on wide windows."
+                value={settings.tabMaxWidth}
+                min={80}
+                max={480}
+                step={5}
+                onChange={(tabMaxWidth) => onUpdateSettings({ tabMaxWidth })}
+              />
+
+              <RangeSettingRow
+                label={`Tab Height (${settings.tabHeight}px)`}
+                description="Vertical thickness of the tab strip."
+                value={settings.tabHeight}
+                min={24}
+                max={56}
+                step={1}
+                onChange={(tabHeight) => onUpdateSettings({ tabHeight })}
+              />
+
+              <RangeSettingRow
+                label={`Tab Spacing (${settings.tabSpacing}px)`}
+                description="Gap between neighboring tabs."
+                value={settings.tabSpacing}
+                min={0}
+                max={18}
+                step={1}
+                onChange={(tabSpacing) => onUpdateSettings({ tabSpacing })}
+              />
+
+              <RangeSettingRow
+                label={`Corner Radius (${settings.tabRadius}px)`}
+                description="Applied with Rounded or Soft shape; Pill uses a full curve."
+                value={settings.tabRadius}
+                min={0}
+                max={24}
+                step={1}
+                onChange={(tabRadius) => onUpdateSettings({ tabRadius })}
+              />
+
+              <SettingRow label="Compact Density" description="Use tighter internal spacing across browser chrome.">
+                <Toggle checked={settings.compactMode} onChange={(v) => onUpdateSettings({ compactMode: v })} />
+              </SettingRow>
+            </SectionBlock>
+
+            <SectionBlock title="Tab Material & Background" subtitle="Solid colors, frosted glass, gradients, or your own tab images.">
+              <SelectSettingRow
+                label="Tab Material"
+                description="How active and inactive tabs get their surface."
+                value={settings.tabBackgroundMode}
+                options={[
+                  { value: 'theme', label: 'Theme Default' },
+                  { value: 'solid', label: 'Solid Color' },
+                  { value: 'glass', label: 'Frosted Glass' },
+                  { value: 'gradient', label: 'Gradient' },
+                  { value: 'image', label: 'Custom Image' },
+                ]}
+                onChange={(tabBackgroundMode) =>
+                  onUpdateSettings({ tabBackgroundMode: tabBackgroundMode as BrowserSettings['tabBackgroundMode'] })
+                }
+              />
+
+              <ColorSettingRow
+                label="Tab Surface Color"
+                description="Base color for solid, glass, and gradient tab materials."
+                value={settings.tabBackgroundColor}
+                fallback="#D6CFC1"
+                swatches={ACCENT_SWATCHES}
+                onChange={(tabBackgroundColor) => onUpdateSettings({ tabBackgroundColor })}
+              />
+
+              <RangeSettingRow
+                label={`Surface Opacity (${Math.round(settings.tabBackgroundOpacity * 100)}%)`}
+                description="Strength of the active tab surface."
+                value={settings.tabBackgroundOpacity}
+                min={0.05}
+                max={1}
+                step={0.01}
+                onChange={(tabBackgroundOpacity) => onUpdateSettings({ tabBackgroundOpacity })}
+              />
+
+              <BackgroundPickerRow
+                label="Custom Tab Background"
+                description="Apply your own image to each tab face when Custom Image material is selected."
+                value={settings.tabBackgroundImage}
+                fit={settings.tabBackgroundFit}
+                position={settings.tabBackgroundPosition}
+                opacity={settings.tabBackgroundOpacity}
+                blur={settings.tabBackgroundBlur}
+                onChange={(tabBackgroundImage) => onUpdateSettings({ tabBackgroundImage })}
+                onFitChange={(tabBackgroundFit) =>
+                  onUpdateSettings({ tabBackgroundFit: tabBackgroundFit as BrowserSettings['tabBackgroundFit'] })
+                }
+                onPositionChange={(tabBackgroundPosition) =>
+                  onUpdateSettings({
+                    tabBackgroundPosition: tabBackgroundPosition as BrowserSettings['tabBackgroundPosition'],
+                  })
+                }
+                onOpacityChange={(tabBackgroundOpacity) => onUpdateSettings({ tabBackgroundOpacity })}
+                onBlurChange={(tabBackgroundBlur) => onUpdateSettings({ tabBackgroundBlur })}
+              />
+
+              <RangeSettingRow
+                label={`Glass Blur (${settings.tabBackgroundBlur}px)`}
+                description="Backdrop blur used by frosted glass tabs."
+                value={settings.tabBackgroundBlur}
+                min={0}
+                max={30}
+                step={1}
+                onChange={(tabBackgroundBlur) => onUpdateSettings({ tabBackgroundBlur })}
+              />
+
+              <RangeSettingRow
+                label={`Image Brightness (${settings.tabBackgroundBrightness.toFixed(2)}x)`}
+                description="Adjust custom tab imagery without changing the source file."
+                value={settings.tabBackgroundBrightness}
+                min={0.4}
+                max={1.6}
+                step={0.02}
+                onChange={(tabBackgroundBrightness) => onUpdateSettings({ tabBackgroundBrightness })}
+              />
+
+              <RangeSettingRow
+                label={`Inactive Tab Opacity (${Math.round(settings.tabInactiveOpacity * 100)}%)`}
+                description="Dim tabs that are not currently active."
+                value={settings.tabInactiveOpacity}
+                min={0.3}
+                max={1}
+                step={0.02}
+                onChange={(tabInactiveOpacity) => onUpdateSettings({ tabInactiveOpacity })}
+              />
+
+              <RangeSettingRow
+                label={`Border Width (${settings.tabBorderWidth}px)`}
+                description="Hairline width around active tabs."
+                value={settings.tabBorderWidth}
+                min={0}
+                max={4}
+                step={0.5}
+                onChange={(tabBorderWidth) => onUpdateSettings({ tabBorderWidth })}
+              />
+
+              <ColorSettingRow
+                label="Border Color"
+                description="Overrides the theme border color on active tabs."
+                value={settings.tabBorderColor}
+                fallback="#777873"
+                swatches={ACCENT_SWATCHES}
+                onChange={(tabBorderColor) => onUpdateSettings({ tabBorderColor })}
+              />
+
+              <RangeSettingRow
+                label={`Tab Shadow (${settings.tabShadow}px)`}
+                description="Depth of the active tab shadow."
+                value={settings.tabShadow}
+                min={0}
+                max={32}
+                step={1}
+                onChange={(tabShadow) => onUpdateSettings({ tabShadow })}
+              />
+
+              <SelectSettingRow
+                label="Active Indicator"
+                description="Mark the selected tab with a line, glow, or full border."
+                value={settings.tabIndicator}
+                options={[
+                  { value: 'none', label: 'None' },
+                  { value: 'underline', label: 'Underline' },
+                  { value: 'top', label: 'Top Line' },
+                  { value: 'glow', label: 'Accent Glow' },
+                  { value: 'border', label: 'Full Border' },
+                ]}
+                onChange={(tabIndicator) => onUpdateSettings({ tabIndicator: tabIndicator as BrowserSettings['tabIndicator'] })}
+              />
+
+              <SelectSettingRow
+                label="Hover Effect"
+                description="Motion applied when the pointer enters a tab."
+                value={settings.tabHoverEffect}
+                options={[
+                  { value: 'fade', label: 'Fade' },
+                  { value: 'lift', label: 'Lift' },
+                  { value: 'glow', label: 'Glow' },
+                  { value: 'slide', label: 'Slide' },
+                ]}
+                onChange={(tabHoverEffect) =>
+                  onUpdateSettings({ tabHoverEffect: tabHoverEffect as BrowserSettings['tabHoverEffect'] })
+                }
+              />
+
+              <SelectSettingRow
+                label="Animation Speed"
+                description="Controls tab entrance, hover, and color transitions."
+                value={settings.tabAnimation}
+                options={[
+                  { value: 'instant', label: 'Instant' },
+                  { value: 'snap', label: 'Snap' },
+                  { value: 'smooth', label: 'Smooth' },
+                  { value: 'elastic', label: 'Elastic' },
+                ]}
+                onChange={(tabAnimation) => onUpdateSettings({ tabAnimation: tabAnimation as BrowserSettings['tabAnimation'] })}
+              />
+            </SectionBlock>
+
+            <SectionBlock title="Tab Typography & Content" subtitle="Control what appears inside each tab and how it reads.">
+              <TextSettingRow
+                label="Tab Font Family"
+                description="CSS font stack for tab titles, for example Segoe UI or JetBrains Mono."
+                value={settings.tabFontFamily}
+                placeholder="Theme default"
+                onChange={(tabFontFamily) => onUpdateSettings({ tabFontFamily })}
+              />
+
+              <RangeSettingRow
+                label={`Font Size (${settings.tabFontSize}px)`}
+                description="Tab title size."
+                value={settings.tabFontSize}
+                min={9}
+                max={20}
+                step={0.5}
+                onChange={(tabFontSize) => onUpdateSettings({ tabFontSize })}
+              />
+
+              <RangeSettingRow
+                label={`Font Weight (${settings.tabFontWeight})`}
+                description="From light 300 to bold 800."
+                value={settings.tabFontWeight}
+                min={300}
+                max={800}
+                step={50}
+                onChange={(tabFontWeight) => onUpdateSettings({ tabFontWeight })}
+              />
+
+              <SelectSettingRow
+                label="Font Style"
+                description="Normal or italic tab labels."
+                value={settings.tabFontStyle}
+                options={[
+                  { value: 'normal', label: 'Normal' },
+                  { value: 'italic', label: 'Italic' },
+                ]}
+                onChange={(tabFontStyle) => onUpdateSettings({ tabFontStyle: tabFontStyle as BrowserSettings['tabFontStyle'] })}
+              />
+
+              <SelectSettingRow
+                label="Title Case"
+                description="Transform the displayed tab title without changing the page."
+                value={settings.tabTextTransform}
+                options={[
+                  { value: 'none', label: 'As Written' },
+                  { value: 'uppercase', label: 'UPPERCASE' },
+                  { value: 'lowercase', label: 'lowercase' },
+                  { value: 'capitalize', label: 'Capitalize' },
+                ]}
+                onChange={(tabTextTransform) =>
+                  onUpdateSettings({ tabTextTransform: tabTextTransform as BrowserSettings['tabTextTransform'] })
+                }
+              />
+
+              <RangeSettingRow
+                label={`Letter Spacing (${settings.tabLetterSpacing}px)`}
+                description="Expand or tighten tab title spacing."
+                value={settings.tabLetterSpacing}
+                min={-1}
+                max={3}
+                step={0.1}
+                onChange={(tabLetterSpacing) => onUpdateSettings({ tabLetterSpacing })}
+              />
+
+              <ColorSettingRow
+                label="Tab Text Color"
+                description="Override the theme text color for tab labels."
+                value={settings.tabTextColor}
+                fallback="#E8E7E2"
+                swatches={ACCENT_SWATCHES}
+                onChange={(tabTextColor) => onUpdateSettings({ tabTextColor })}
+              />
+
+              <RangeSettingRow
+                label={`Favicon Size (${settings.tabFaviconSize}px)`}
+                description="Size of site icons inside tabs."
+                value={settings.tabFaviconSize}
+                min={8}
+                max={24}
+                step={1}
+                onChange={(tabFaviconSize) => onUpdateSettings({ tabFaviconSize })}
+              />
+
+              <SettingRow label="Show Favicons" description="Display site icons on tabs.">
+                <Toggle checked={settings.tabShowFavicon} onChange={(v) => onUpdateSettings({ tabShowFavicon: v })} />
+              </SettingRow>
+
+              <SettingRow label="Show Tab Titles" description="Hide titles for icon-only minimal tabs.">
+                <Toggle checked={settings.tabShowTitle} onChange={(v) => onUpdateSettings({ tabShowTitle: v })} />
+              </SettingRow>
+
+              <SettingRow label="Show Close Buttons" description="Render the close control on each tab.">
+                <Toggle checked={settings.tabShowCloseButton} onChange={(v) => onUpdateSettings({ tabShowCloseButton: v })} />
+              </SettingRow>
+
+              <SettingRow label="Close Button On Hover Only" description="Keep inactive tabs clean until hovered.">
+                <Toggle checked={settings.tabCloseOnHover} onChange={(v) => onUpdateSettings({ tabCloseOnHover: v })} />
+              </SettingRow>
+
+              <SettingRow label="Show Group Labels" description="Prefix grouped tabs with their group name.">
+                <Toggle checked={settings.tabShowGroupLabels} onChange={(v) => onUpdateSettings({ tabShowGroupLabels: v })} />
+              </SettingRow>
+
+              <SettingRow label="Show Secure Site Icon" description="Add a lock glyph to HTTPS tabs.">
+                <Toggle checked={settings.tabShowSecureIcon} onChange={(v) => onUpdateSettings({ tabShowSecureIcon: v })} />
+              </SettingRow>
+            </SectionBlock>
+
+            <SectionBlock title="Tab Strip & Hover Previews" subtitle="The rail behind your tabs and the live thumbnail popover.">
+              <SelectSettingRow
+                label="Tab Strip Background"
+                description="Give the strip its own solid color, gradient, or image."
+                value={settings.tabStripBackgroundMode}
+                options={[
+                  { value: 'theme', label: 'Theme Default' },
+                  { value: 'solid', label: 'Solid Color' },
+                  { value: 'gradient', label: 'Gradient' },
+                  { value: 'image', label: 'Custom Image' },
+                ]}
+                onChange={(tabStripBackgroundMode) =>
+                  onUpdateSettings({ tabStripBackgroundMode: tabStripBackgroundMode as BrowserSettings['tabStripBackgroundMode'] })
+                }
+              />
+
+              <ColorSettingRow
+                label="Tab Strip Color"
+                description="Base color for solid and gradient strip backgrounds."
+                value={settings.tabStripBackgroundColor}
+                fallback="#171817"
+                swatches={BACKGROUND_SWATCHES}
+                onChange={(tabStripBackgroundColor) => onUpdateSettings({ tabStripBackgroundColor })}
+              />
+
+              <BackgroundPickerRow
+                label="Custom Tab Strip Image"
+                description="Layer your own artwork behind the tab strip."
+                value={settings.tabStripBackgroundImage}
+                fit={settings.tabBackgroundFit}
+                position={settings.tabBackgroundPosition}
+                opacity={settings.tabStripBackgroundOpacity}
+                blur={settings.tabStripBlur}
+                onChange={(tabStripBackgroundImage) => onUpdateSettings({ tabStripBackgroundImage })}
+                onFitChange={(tabBackgroundFit) =>
+                  onUpdateSettings({ tabBackgroundFit: tabBackgroundFit as BrowserSettings['tabBackgroundFit'] })
+                }
+                onPositionChange={(tabBackgroundPosition) =>
+                  onUpdateSettings({
+                    tabBackgroundPosition: tabBackgroundPosition as BrowserSettings['tabBackgroundPosition'],
+                  })
+                }
+                onOpacityChange={(tabStripBackgroundOpacity) => onUpdateSettings({ tabStripBackgroundOpacity })}
+                onBlurChange={(tabStripBlur) => onUpdateSettings({ tabStripBlur })}
+              />
+
+              <RangeSettingRow
+                label={`Strip Blur (${settings.tabStripBlur}px)`}
+                description="Backdrop blur behind the custom strip image."
+                value={settings.tabStripBlur}
+                min={0}
+                max={40}
+                step={1}
+                onChange={(tabStripBlur) => onUpdateSettings({ tabStripBlur })}
+              />
+
+              <SettingRow label="Capture Tab Previews" description="Generate live Chromium page thumbnails for tabs.">
+                <Toggle checked={settings.showTabPreviews} onChange={(v) => onUpdateSettings({ showTabPreviews: v })} />
+              </SettingRow>
+
+              <RangeSettingRow
+                label={`Preview Width (${settings.tabPreviewWidth}px)`}
+                description="Width of the hover thumbnail card."
+                value={settings.tabPreviewWidth}
+                min={140}
+                max={420}
+                step={10}
+                onChange={(tabPreviewWidth) => onUpdateSettings({ tabPreviewWidth })}
+              />
+
+              <RangeSettingRow
+                label={`Preview Height (${settings.tabPreviewHeight}px)`}
+                description="Height of the hover thumbnail image."
+                value={settings.tabPreviewHeight}
+                min={90}
+                max={300}
+                step={10}
+                onChange={(tabPreviewHeight) => onUpdateSettings({ tabPreviewHeight })}
+              />
+
+              <RangeSettingRow
+                label={`Preview Delay (${settings.tabPreviewDelay}ms)`}
+                description="Hover time before the preview appears."
+                value={settings.tabPreviewDelay}
+                min={0}
+                max={1500}
+                step={20}
+                onChange={(tabPreviewDelay) => onUpdateSettings({ tabPreviewDelay })}
+              />
+
+              <RangeSettingRow
+                label={`Preview Opacity (${Math.round(settings.tabPreviewOpacity * 100)}%)`}
+                description="Opacity of the captured page thumbnail."
+                value={settings.tabPreviewOpacity}
+                min={0.2}
+                max={1}
+                step={0.02}
+                onChange={(tabPreviewOpacity) => onUpdateSettings({ tabPreviewOpacity })}
+              />
+            </SectionBlock>
+
+            <SectionBlock title="Vertical Rail" subtitle="Tune the left-side rail when Vertical Tab Mode is enabled.">
+              <RangeSettingRow
+                label={`Rail Width (${settings.verticalTabWidth}px)`}
+                description="Overall width of the vertical tab rail."
+                value={settings.verticalTabWidth}
+                min={160}
+                max={360}
+                step={4}
+                onChange={(verticalTabWidth) => onUpdateSettings({ verticalTabWidth })}
+              />
+
+              <RangeSettingRow
+                label={`Rail Tab Height (${settings.verticalTabHeight}px)`}
+                description="Height of each row in the vertical rail."
+                value={settings.verticalTabHeight}
+                min={24}
+                max={64}
+                step={1}
+                onChange={(verticalTabHeight) => onUpdateSettings({ verticalTabHeight })}
+              />
+
+              <RangeSettingRow
+                label={`Rail Gap (${settings.verticalTabGap}px)`}
+                description="Space between vertical tab rows."
+                value={settings.verticalTabGap}
+                min={0}
+                max={20}
+                step={1}
+                onChange={(verticalTabGap) => onUpdateSettings({ verticalTabGap })}
+              />
+
+              <SelectSettingRow
+                label="Rail Alignment"
+                description="Content alignment inside vertical tabs."
+                value={settings.verticalTabAlign}
+                options={[
+                  { value: 'left', label: 'Left' },
+                  { value: 'center', label: 'Center' },
+                  { value: 'right', label: 'Right' },
+                ]}
+                onChange={(verticalTabAlign) =>
+                  onUpdateSettings({ verticalTabAlign: verticalTabAlign as BrowserSettings['verticalTabAlign'] })
+                }
+              />
+            </SectionBlock>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                className="pill-btn"
+                onClick={() =>
+                  onUpdateSettings({
+                    tabShape: 'rounded',
+                    tabWidth: 132,
+                    tabMinWidth: 86,
+                    tabMaxWidth: 210,
+                    tabHeight: 32,
+                    tabSpacing: 2,
+                    tabRadius: 9,
+                    tabFontSize: 12,
+                    tabFontWeight: 400,
+                    tabFontFamily: '',
+                    tabFontStyle: 'normal',
+                    tabTextTransform: 'none',
+                    tabLetterSpacing: 0,
+                    tabTextColor: '',
+                    tabInactiveOpacity: 0.78,
+                    tabBackgroundMode: 'theme',
+                    tabBackgroundColor: '',
+                    tabBackgroundImage: '',
+                    tabBackgroundFit: 'cover',
+                    tabBackgroundPosition: 'center',
+                    tabBackgroundOpacity: 0.82,
+                    tabBackgroundBlur: 0,
+                    tabBackgroundBrightness: 1,
+                    tabBorderWidth: 1,
+                    tabBorderColor: '',
+                    tabShadow: 0,
+                    tabIndicator: 'none',
+                    tabHoverEffect: 'fade',
+                    tabAnimation: 'smooth',
+                    tabShowFavicon: true,
+                    tabShowTitle: true,
+                    tabShowCloseButton: true,
+                    tabCloseOnHover: true,
+                    tabShowGroupLabels: true,
+                    tabShowSecureIcon: false,
+                    tabFaviconSize: 14,
+                    tabPreviewWidth: 240,
+                    tabPreviewHeight: 150,
+                    tabPreviewDelay: 320,
+                    tabPreviewOpacity: 0.94,
+                    tabStripBackgroundMode: 'theme',
+                    tabStripBackgroundColor: '',
+                    tabStripBackgroundImage: '',
+                    tabStripBackgroundOpacity: 0.5,
+                    tabStripBlur: 18,
+                    verticalTabWidth: 224,
+                    verticalTabHeight: 32,
+                    verticalTabGap: 4,
+                    verticalTabAlign: 'left',
+                  })
+                }
+              >
+                Reset tab styles
+              </button>
+            </div>
+          </div>
         )}
 
         {section === 'search' && (
@@ -1012,6 +1603,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
                 <div style={{ color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace', fontSize: 10.5, wordBreak: 'break-all' }}>
                   {updateStatus?.feed || 'GitHub Releases'}
+                  {updateStatus?.feedSource ? ` · ${updateStatus.feedSource}` : ''}
                 </div>
                 {updateStatus?.update?.notes && (
                   <div style={{ marginTop: 8, whiteSpace: 'pre-wrap', color: 'var(--text-muted)' }}>
@@ -1123,6 +1715,229 @@ const fieldLabelStyle: React.CSSProperties = {
   gap: 6,
   fontSize: 11.5,
   color: 'var(--text-secondary)',
+};
+
+const SelectSettingRow: React.FC<{
+  label: string;
+  description: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}> = ({ label, description, value, options, onChange }) => (
+  <SettingRow label={label} description={description}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} style={selectStyle}>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  </SettingRow>
+);
+
+const RangeSettingRow: React.FC<{
+  label: string;
+  description: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+}> = ({ label, description, value, min, max, step, onChange }) => (
+  <SettingRow label={label} description={description}>
+    <input
+      type="range"
+      aria-label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(parseFloat(e.target.value))}
+      style={{ width: 190, accentColor: 'var(--titanium-white)' }}
+    />
+  </SettingRow>
+);
+
+const TextSettingRow: React.FC<{
+  label: string;
+  description: string;
+  value: string;
+  placeholder?: string;
+  onChange: (value: string) => void;
+}> = ({ label, description, value, placeholder, onChange }) => (
+  <SettingRow label={label} description={description}>
+    <input
+      aria-label={label}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      style={{ ...selectStyle, width: 240 }}
+    />
+  </SettingRow>
+);
+
+const BackgroundPickerRow: React.FC<{
+  label: string;
+  description: string;
+  value: string;
+  fit: string;
+  position: string;
+  opacity: number;
+  blur: number;
+  onChange: (value: string) => void;
+  onFitChange: (value: string) => void;
+  onPositionChange: (value: string) => void;
+  onOpacityChange: (value: number) => void;
+  onBlurChange: (value: number) => void;
+}> = ({
+  label,
+  description,
+  value,
+  fit,
+  position,
+  opacity,
+  blur,
+  onChange,
+  onFitChange,
+  onPositionChange,
+  onOpacityChange,
+  onBlurChange,
+}) => {
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState('');
+
+  const loadFile = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setNotice('Choose an image file.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setNotice('Image must be under 8 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      if (result.startsWith('data:image/')) {
+        onChange(result);
+        setNotice('');
+      } else {
+        setNotice('That file could not be read as an image.');
+      }
+    };
+    reader.onerror = () => setNotice('That file could not be read.');
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div
+      style={{
+        padding: '14px 16px',
+        borderRadius: 12,
+        border: '1px solid var(--border-hairline)',
+        background: 'var(--bg-surface)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 3 }}>{label}</div>
+          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', maxWidth: 430 }}>{description}</div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          {value && (
+            <div
+              aria-label={`${label} preview`}
+              style={{
+                width: 42,
+                height: 30,
+                borderRadius: 7,
+                border: '1px solid var(--border-strong)',
+                backgroundImage: `url("${value.replace(/"/g, '%22')}")`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }}
+            />
+          )}
+          <button type="button" className="pill-btn" onClick={() => fileRef.current?.click()} style={{ fontSize: 11 }}>
+            Choose image
+          </button>
+          <button
+            type="button"
+            className="pill-btn"
+            onClick={() => onChange('')}
+            style={{ fontSize: 11, opacity: value ? 1 : 0.45 }}
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          loadFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      <input
+        aria-label={`${label} URL`}
+        value={value.startsWith('data:') ? '' : value}
+        placeholder="Or paste an https:// or file:// image URL"
+        onChange={(e) => onChange(e.target.value)}
+        style={{ ...selectStyle, width: '100%' }}
+      />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <select aria-label={`${label} fit`} value={fit} onChange={(e) => onFitChange(e.target.value)} style={selectStyle}>
+          {FIT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={`${label} position`}
+          value={position}
+          onChange={(e) => onPositionChange(e.target.value)}
+          style={selectStyle}
+        >
+          {POSITION_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Opacity {Math.round(opacity * 100)}%</span>
+        <input
+          type="range"
+          aria-label={`${label} opacity`}
+          min={0.05}
+          max={1}
+          step={0.01}
+          value={opacity}
+          onChange={(e) => onOpacityChange(parseFloat(e.target.value))}
+          style={{ width: 140, accentColor: 'var(--titanium-white)' }}
+        />
+        <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Blur {blur}px</span>
+        <input
+          type="range"
+          aria-label={`${label} blur`}
+          min={0}
+          max={40}
+          step={1}
+          value={blur}
+          onChange={(e) => onBlurChange(parseFloat(e.target.value))}
+          style={{ width: 120, accentColor: 'var(--titanium-white)' }}
+        />
+      </div>
+      {notice && <div style={{ fontSize: 11, color: '#FF9FB6' }}>{notice}</div>}
+    </div>
+  );
 };
 
 const SectionBlock: React.FC<{ title: string; subtitle: string; children: React.ReactNode }> = ({
