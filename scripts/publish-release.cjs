@@ -2,6 +2,7 @@
 // GitHub Release using GITHUB_TOKEN.
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const releaseDir = path.join(root, 'release');
@@ -36,6 +37,47 @@ async function request(url, options = {}) {
     throw error;
   }
   return data;
+}
+
+async function uploadAsset(releaseId, name, filePath) {
+  const url = `https://uploads.github.com/repos/${repo}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`;
+  const curl = process.platform === 'win32' ? 'curl.exe' : 'curl';
+  const result = spawnSync(curl, [
+    '--fail-with-body',
+    '--silent',
+    '--show-error',
+    '--retry', '4',
+    '--retry-all-errors',
+    '--retry-delay', '3',
+    '--connect-timeout', '30',
+    '--max-time', '900',
+    '-H', `Authorization: Bearer ${token}`,
+    '-H', 'Accept: application/vnd.github+json',
+    '-H', 'Content-Type: application/octet-stream',
+    '--data-binary', `@${filePath}`,
+    url,
+  ], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+
+  if (!result.error && result.status === 0) return;
+
+  const buffer = fs.readFileSync(filePath);
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await request(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(buffer.length) },
+        body: buffer,
+      });
+      return;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 3000 * (attempt + 1)));
+    }
+  }
+  throw new Error(
+    `Asset upload failed for ${name}: ${result.error?.message || result.stderr?.slice(0, 300) || lastError?.message || 'unknown error'}`
+  );
 }
 
 (async () => {
@@ -73,15 +115,16 @@ async function request(url, options = {}) {
     if (existingId) {
       await request(`${api}/releases/assets/${existingId}`, { method: 'DELETE' });
     }
-    const buffer = fs.readFileSync(path.join(releaseDir, name));
-    await request(`https://uploads.github.com/repos/${repo}/releases/${release.id}/assets?name=${encodeURIComponent(name)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(buffer.length) },
-      body: buffer,
-    });
+    await uploadAsset(release.id, name, path.join(releaseDir, name));
     console.log('UPLOADED ' + name);
   }
 
+  const finalAssets = await request(`${api}/releases/${release.id}/assets?per_page=100`);
+  const finalNames = new Set(finalAssets.map((asset) => asset.name));
+  for (const name of files) {
+    if (!finalNames.has(name)) throw new Error(`Release verification failed: ${name} is not attached`);
+  }
+  console.log('VERIFIED_ASSETS ' + files.join(', '));
   console.log('RELEASE_URL ' + release.html_url);
   console.log('VERSION ' + feed.version);
 })().catch((error) => {

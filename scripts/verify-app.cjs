@@ -136,7 +136,7 @@ const HOOK = `(() => {
       const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       const initial = await window.aether.browser.getSettings();
       await window.aether.browser.updateSettings({ theme: 'dark', accentColor: '#7FB3FF', backgroundColor: '#101820' });
-      await wait(300);
+      await wait(900);
       const rootStyle = getComputedStyle(document.documentElement);
       const shell = document.querySelector('.aether-shell');
       const result = {

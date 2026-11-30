@@ -8,6 +8,7 @@ import { finished } from 'stream/promises';
 import { store } from '../storage/store';
 
 const DEFAULT_FEED_URL = 'https://api.github.com/repos/nitro-fn/AETHER/releases/latest';
+const DEFAULT_FALLBACK_FEED_URL = 'https://github.com/nitro-fn/AETHER/releases/latest/download/latest.json';
 const UPDATE_DIR = () => path.join(app.getPath('userData'), 'updates');
 
 export type UpdateState =
@@ -57,12 +58,15 @@ export interface UpdateStatus {
   autoDownload: boolean;
   skippedVersion: string | null;
   feed: string;
+  feedSource: string | null;
   platform: NodeJS.Platform;
   canInstall: boolean;
 }
 
 const envFeedUrl = process.env.AETHER_UPDATE_FEED_URL || '';
 const feedUrl = envFeedUrl || DEFAULT_FEED_URL;
+const envFallbackFeedUrl = process.env.AETHER_UPDATE_FALLBACK_FEED_URL || '';
+const fallbackFeedUrl = envFallbackFeedUrl || DEFAULT_FALLBACK_FEED_URL;
 
 function envBool(name: string): boolean | null {
   const value = process.env[name];
@@ -80,6 +84,7 @@ let availableRelease: UpdateRelease | null = null;
 let checking = false;
 let downloading = false;
 let sink: ((status: UpdateStatus) => void) | null = null;
+let lastFeedSource: string | null = null;
 
 function asObject(value: any): Record<string, any> {
   return value && typeof value === 'object' ? value : {};
@@ -129,7 +134,7 @@ function assetHeaders(url: string): Record<string, string> {
   return headers;
 }
 
-function parseAssets(raw: any, base: string): UpdateAsset[] {
+function parseAssets(raw: any, assetBase: string): UpdateAsset[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((item) => {
     const asset = asObject(item);
@@ -138,21 +143,25 @@ function parseAssets(raw: any, base: string): UpdateAsset[] {
       name,
       // GitHub's API asset `url` returns JSON metadata, not the binary. Prefer the
       // explicit download URL so the updater never hashes the metadata document.
-      url: resolveUrl(asset.browser_download_url || asset.download_url || asset.url, base) || '',
+      url: resolveUrl(asset.browser_download_url || asset.download_url || asset.url, assetBase) || '',
       size: Number.isFinite(Number(asset.size || asset.size_bytes)) ? Number(asset.size || asset.size_bytes) : null,
       sha256: cleanHash(asset.sha256 || asset.digest),
-      checksumUrl: resolveUrl(asset.checksumUrl || asset.checksum_url, base),
+      checksumUrl: resolveUrl(asset.checksumUrl || asset.checksum_url, assetBase),
     };
   }).filter((asset) => asset.name && asset.url);
 }
 
-export function parseUpdateFeed(payload: any, base = DEFAULT_FEED_URL): UpdateRelease | null {
+export function parseUpdateFeed(
+  payload: any,
+  base = DEFAULT_FEED_URL,
+  assetBase = base
+): UpdateRelease | null {
   const data = asObject(payload);
   const tag = text(data.tag_name || data.tag);
   const version = normalizeVersion(data.version || tag);
   if (!version) return null;
 
-  const assets = parseAssets(data.assets, base);
+  const assets = parseAssets(data.assets, assetBase);
   const executables = assets.filter((asset) => /\.exe$/i.test(asset.name));
   const expected = `aether-setup-${version}.exe`.toLowerCase();
   const installer =
@@ -200,6 +209,82 @@ async function fetchJson(url: string): Promise<any> {
   });
   if (!response.ok) throw new Error(`Update feed returned HTTP ${response.status}`);
   return response.json();
+}
+
+function feedVersion(payload: any): string {
+  const data = asObject(payload);
+  return normalizeVersion(data.version || data.tag_name || data.tag);
+}
+
+function assetBaseFromFeedUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    parsed.pathname = parsed.pathname.replace(/[^/]*$/, '');
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+interface FeedSnapshot {
+  payload: any;
+  base: string;
+  assetBase: string;
+  source: string;
+}
+
+async function loadReleaseForUpdate(): Promise<{
+  release: UpdateRelease | null;
+  version: string;
+  source: string;
+}> {
+  const sources: Array<() => Promise<FeedSnapshot>> = [
+    async () => ({
+      payload: await fetchJson(feedUrl),
+      base: feedUrl,
+      assetBase: feedUrl,
+      source: 'github-api',
+    }),
+    async () => {
+      const url = fallbackFeedUrl;
+      return {
+        payload: await fetchJson(url),
+        base: url,
+        assetBase: assetBaseFromFeedUrl(url),
+        source: 'release-asset',
+      };
+    },
+  ];
+
+  let firstError: Error | null = null;
+  let missingVersion = '';
+
+  for (const load of sources) {
+    try {
+      const snapshot = await load();
+      const version = feedVersion(snapshot.payload);
+      const release = parseUpdateFeed(snapshot.payload, snapshot.base, snapshot.assetBase);
+      if (release) return { release, version: version || release.version, source: snapshot.source };
+      if (version && compareVersions(version, app.getVersion()) > 0) {
+        missingVersion = version;
+        continue;
+      }
+      return { release: null, version, source: snapshot.source };
+    } catch (error) {
+      if (!firstError) firstError = error instanceof Error ? error : new Error(String(error));
+    }
+  }
+
+  if (missingVersion) {
+    throw new Error(
+      `Release v${missingVersion} has no Windows installer asset. ` +
+      `Publish Aether-Setup-${missingVersion}.exe and its SHA-256 sidecar to the release.`
+    );
+  }
+  if (firstError) throw firstError;
+  throw new Error('Update feed returned no usable release');
 }
 
 async function resolveChecksum(release: UpdateRelease): Promise<string> {
@@ -275,6 +360,7 @@ export function buildStatus(): UpdateStatus {
     autoDownload: effectiveAutoDownload(),
     skippedVersion: prefs.skippedVersion,
     feed: feedUrl,
+    feedSource: lastFeedSource,
     platform: process.platform,
     canInstall: Boolean(staged && process.platform === 'win32' && app.isPackaged),
   };
@@ -292,9 +378,10 @@ export async function checkForUpdates(options: { auto?: boolean } = {}): Promise
   emitState();
 
   try {
-    const payload = await fetchJson(feedUrl);
-    const release = parseUpdateFeed(payload, feedUrl);
+    const loaded = await loadReleaseForUpdate();
+    lastFeedSource = loaded.source;
     store.updateUpdatePreferences({ lastCheckedAt: Date.now() });
+    const release = loaded.release;
 
     if (!release || compareVersions(release.version, app.getVersion()) <= 0) {
       availableRelease = null;

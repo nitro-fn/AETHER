@@ -10,16 +10,22 @@ const { spawn, execSync } = require('child_process');
 const PORT = 9555;
 const FEED_PORT = 9556;
 const VERSION = '9.9.9';
+const MISSING_VERSION = '9.9.8';
+const FALLBACK_VERSION = '9.9.7';
 const INSTALLER_NAME = `Aether-Setup-${VERSION}.exe`;
 const SIDECAR_NAME = `${INSTALLER_NAME}.sha256`;
+const FALLBACK_INSTALLER_NAME = `Aether-Setup-${FALLBACK_VERSION}.exe`;
+const FALLBACK_SIDECAR_NAME = `${FALLBACK_INSTALLER_NAME}.sha256`;
 const root = path.join(__dirname, '..');
 const electronBin = path.join(root, 'node_modules', '.bin', 'electron.cmd');
 const userData = path.join(process.env.TEMP || os.tmpdir(), 'aether-update-verify-userdata');
 const payload = Buffer.from('AETHER UPDATE VERIFICATION PAYLOAD');
 const sha256 = crypto.createHash('sha256').update(payload).digest('hex');
 const sidecar = Buffer.from(`${sha256}  ${INSTALLER_NAME}\n`);
+const fallbackSidecar = Buffer.from(`${sha256}  ${FALLBACK_INSTALLER_NAME}\n`);
 let metadataHits = 0;
 let binaryHits = 0;
+let fallbackBinaryHits = 0;
 
 // Mirror GitHub Releases: `url` is API metadata JSON; `browser_download_url`
 // is the real binary. The updater must hash the latter, never the former.
@@ -46,10 +52,66 @@ const feed = {
   ],
 };
 
+const missingFeed = {
+  tag_name: `v${MISSING_VERSION}`,
+  name: `AETHER ${MISSING_VERSION} Broken Release`,
+  body: 'Release published without installer assets.',
+  published_at: new Date().toISOString(),
+  assets: [],
+};
+
+const fallbackFeed = {
+  version: FALLBACK_VERSION,
+  tag: `v${FALLBACK_VERSION}`,
+  name: `AETHER ${FALLBACK_VERSION} Fallback Feed`,
+  body: 'Static latest.json release feed.',
+  published_at: new Date().toISOString(),
+  assets: [
+    {
+      name: FALLBACK_INSTALLER_NAME,
+      url: FALLBACK_INSTALLER_NAME,
+      size: payload.length,
+      digest: `sha256:${sha256}`,
+    },
+    {
+      name: FALLBACK_SIDECAR_NAME,
+      url: FALLBACK_SIDECAR_NAME,
+      size: fallbackSidecar.length,
+      sha256: crypto.createHash('sha256').update(fallbackSidecar).digest('hex'),
+    },
+  ],
+};
+
 const server = http.createServer((req, res) => {
   if (req.url === '/feed.json') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(feed));
+    return;
+  }
+  if (req.url === '/missing.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(missingFeed));
+    return;
+  }
+  if (req.url === '/primary-error.json') {
+    res.writeHead(503, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ message: 'primary feed unavailable' }));
+    return;
+  }
+  if (req.url === '/release/latest/download/feed.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(fallbackFeed));
+    return;
+  }
+  if (req.url === `/release/latest/download/${FALLBACK_INSTALLER_NAME}`) {
+    fallbackBinaryHits += 1;
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': payload.length });
+    res.end(payload);
+    return;
+  }
+  if (req.url === `/release/latest/download/${FALLBACK_SIDECAR_NAME}`) {
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': fallbackSidecar.length });
+    res.end(fallbackSidecar);
     return;
   }
   if (req.url === '/api/assets/1' || req.url === '/api/assets/2') {
@@ -122,14 +184,19 @@ function cdp(ws) {
 let child;
 let ws;
 
-async function launchApp({ autoCheck = false } = {}) {
+async function launchApp({
+  autoCheck = false,
+  feedPath = '/feed.json',
+  fallbackPath = '/release/latest/download/feed.json',
+} = {}) {
   child = spawn(electronBin, ['.', `--remote-debugging-port=${PORT}`, `--user-data-dir="${userData}"`], {
     cwd: root,
     shell: true,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
-      AETHER_UPDATE_FEED_URL: `http://127.0.0.1:${FEED_PORT}/feed.json`,
+      AETHER_UPDATE_FEED_URL: `http://127.0.0.1:${FEED_PORT}${feedPath}`,
+      AETHER_UPDATE_FALLBACK_FEED_URL: `http://127.0.0.1:${FEED_PORT}${fallbackPath}`,
       AETHER_UPDATE_AUTO_CHECK: autoCheck ? '1' : '0',
     },
   });
@@ -171,6 +238,25 @@ async function closeApp() {
   child = undefined;
   ws = undefined;
   await sleep(800);
+}
+
+async function checkOnly(client) {
+  return client.send('Runtime.evaluate', {
+    expression: `(async () => {
+      const api = window.aether && window.aether.update;
+      if (!api) return { ok: false, reason: 'missing update bridge' };
+      const status = await api.check();
+      return {
+        ok: true,
+        state: status.state,
+        version: status.update && status.update.version,
+        error: status.error,
+        feedSource: status.feedSource,
+      };
+    })()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
 }
 
 (async () => {
@@ -301,6 +387,46 @@ async function closeApp() {
   if (!reopened.promptVisible || !reopened.versionLine) throw new Error('startup prompt did not reappear after reopen: ' + JSON.stringify(reopened));
   if (reopened.skippedVersion) throw new Error('reopen inherited a skipped version: ' + reopened.skippedVersion);
 
+  await closeApp();
+
+  const missingClient = await launchApp({
+    autoCheck: false,
+    feedPath: '/missing.json',
+    fallbackPath: '/missing.json',
+  });
+  const missingEval = await checkOnly(missingClient);
+  const missing = missingEval.result.value;
+  if (!missing || !missing.ok) throw new Error(JSON.stringify(missing || missingEval));
+  if (missing.state !== 'error') throw new Error('release without assets was not reported as an error: ' + JSON.stringify(missing));
+  if (!missing.error || !missing.error.includes('no Windows installer asset')) {
+    throw new Error('missing-asset error text was not surfaced: ' + JSON.stringify(missing));
+  }
+
+  await closeApp();
+
+  const fallbackClient = await launchApp({
+    autoCheck: false,
+    feedPath: '/primary-error.json',
+    fallbackPath: '/release/latest/download/feed.json',
+  });
+  const fallbackEval = await checkOnly(fallbackClient);
+  const fallback = fallbackEval.result.value;
+  if (!fallback || !fallback.ok) throw new Error(JSON.stringify(fallback || fallbackEval));
+  if (fallback.state !== 'available') throw new Error('fallback feed was not used: ' + JSON.stringify(fallback));
+  if (fallback.version !== FALLBACK_VERSION) throw new Error('wrong fallback version: ' + fallback.version);
+  if (fallback.feedSource !== 'release-asset') throw new Error('wrong fallback source: ' + fallback.feedSource);
+
+  const fallbackDownloadEval = await fallbackClient.send('Runtime.evaluate', {
+    expression: `(async () => await window.aether.update.download())()`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  const fallbackDownload = fallbackDownloadEval.result.value;
+  if (!fallbackDownload || fallbackDownload.state !== 'downloaded') {
+    throw new Error('fallback asset download failed: ' + JSON.stringify(fallbackDownload));
+  }
+  if (fallbackBinaryHits !== 1) throw new Error(`fallback installer fetched ${fallbackBinaryHits} time(s)`);
+
   console.log('UPDATE_RESULT ' + JSON.stringify({
     ok: true,
     version: VERSION,
@@ -309,6 +435,15 @@ async function closeApp() {
     downloadedPath: value.downloadedPath,
     metadataHits,
     binaryHits,
+    missingAsset: {
+      state: missing.state,
+      error: missing.error,
+    },
+    fallback: {
+      version: fallback.version,
+      source: fallback.feedSource,
+      binaryHits: fallbackBinaryHits,
+    },
     reopenedPrompt: {
       state: reopened.state,
       autoCheck: reopened.autoCheck,

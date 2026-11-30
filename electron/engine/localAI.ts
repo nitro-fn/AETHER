@@ -127,7 +127,7 @@ const KNOWLEDGE: KnowledgeEntry[] = [
     id: 'updater',
     triggers: ['update the app', 'self updater', 'how updates work', 'checksum'],
     keywords: ['update', 'installer', 'github', 'release', 'sha256', 'checksum', 'version'],
-    answer: 'Aether checks the GitHub Releases feed shortly after launch. A newer version raises an update prompt with Ignore and Update now; the installer is downloaded, verified against its SHA-256 sidecar, staged under %APPDATA%\\Aether\\updates, then launched silently.',
+    answer: 'Aether checks the GitHub Releases API shortly after launch and falls back to the latest.json release asset if the API is unavailable. A newer version raises an update prompt with Ignore and Update now; the installer is downloaded, verified against its SHA-256 sidecar, staged under %APPDATA%\\Aether\\updates, then launched silently. A release missing its installer asset is reported as an error instead of a false up-to-date result.',
   },
   {
     id: 'default-browser',
