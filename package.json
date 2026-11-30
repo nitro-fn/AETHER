@@ -1,6 +1,6 @@
 {
   "name": "aether-browser",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "AETHER — Next-Generation Monochromatic Titanium & Glass Chromium Web Browser with Attendent AI Companion",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -23,6 +23,7 @@
     "build:installer": "npm run build && node scripts/build-installer.cjs",
     "build:extensions": "node scripts/generate-extensions.cjs",
     "verify:extensions": "node scripts/verify-extensions.cjs",
+    "verify:store": "node scripts/verify-extension-store.cjs",
     "release:prepare": "node scripts/prepare-release.cjs",
     "release:publish": "node scripts/publish-release.cjs",
     "build:ios": "npm run build && bash scripts/build-ios.sh"

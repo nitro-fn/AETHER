@@ -97,6 +97,41 @@ export interface ExtensionInfo {
   path: string;
 }
 
+export interface ExtensionStoreItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  storeDescription: string;
+  features: string[];
+  privacy: string;
+  permissions: string[];
+  sourcePath: string;
+  zipPath: string;
+  chromeStoreId: string;
+}
+
+export interface ExtensionStoreCatalog {
+  version: number;
+  source: string;
+  items: ExtensionStoreItem[];
+}
+
+export interface WebStoreStatus {
+  configured: boolean;
+  publisherId: string;
+  clientId: string;
+  clientSecretSet: boolean;
+  refreshTokenSet: boolean;
+  encryptionAvailable: boolean;
+  itemIds: Record<string, string>;
+  configuredItems: number;
+  catalogItems: number;
+  configPath: string;
+  updatedAt: number;
+  apiVersion: string;
+}
+
 export type AdBlockCategory = 'ads' | 'trackers' | 'annoyances' | 'malware' | 'telemetry';
 export type AdBlockLevel = 'balanced' | 'strict' | 'aggressive';
 

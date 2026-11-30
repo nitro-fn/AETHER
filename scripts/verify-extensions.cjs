@@ -68,6 +68,17 @@ const ids = fs.readdirSync(extensionsRoot, { withFileTypes: true })
 
 assert(ids.length >= 10, 'Expected at least 10 extensions, found ' + ids.length);
 
+const catalogPath = path.join(extensionsRoot, 'catalog.json');
+assert(fs.existsSync(catalogPath), 'extensions/catalog.json missing');
+const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+assert(catalog.version === 1, 'Store catalog version mismatch');
+assert(Array.isArray(catalog.items), 'Store catalog items missing');
+assert(catalog.items.length === ids.length, 'Store catalog item count mismatch');
+assert(
+  catalog.items.map((item) => item.id).sort().join(',') === ids.join(','),
+  'Store catalog IDs do not match generated extension folders'
+);
+
 const seenNames = new Set();
 
 for (const id of ids) {
@@ -80,6 +91,15 @@ for (const id of ids) {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
   assert(manifest.manifest_version === 3, id + ' is not Manifest V3');
   assert(manifest.name && manifest.description, id + ' has incomplete store metadata');
+
+  const catalogItem = catalog.items.find((item) => item.id === id);
+  assert(catalogItem, id + ' missing from store catalog');
+  assert(catalogItem.name === manifest.name, id + ' catalog name mismatch');
+  assert(catalogItem.description === manifest.description, id + ' catalog description mismatch');
+  assert(catalogItem.sourcePath === 'extensions/' + id, id + ' catalog source path mismatch');
+  assert(catalogItem.zipPath === 'dist-extensions/' + id + '.zip', id + ' catalog ZIP path mismatch');
+  assert(Array.isArray(catalogItem.features) && catalogItem.features.length > 0, id + ' catalog features missing');
+  assert(typeof catalogItem.privacy === 'string' && catalogItem.privacy.length > 0, id + ' catalog privacy text missing');
   assert(!seenNames.has(manifest.name), id + ' duplicates extension name ' + manifest.name);
   seenNames.add(manifest.name);
 

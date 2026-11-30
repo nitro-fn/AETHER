@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "source": "scripts/generate-extensions.cjs",
+  "items": [
+    {
+      "id": "aether-launcher",
+      "name": "Aether Launcher",
+      "category": "Work / Productivity",
+      "description": "Fast keyboard-friendly launch pad for daily work, coding, and gaming tabs.",
+      "storeDescription": "A minimal launch pad for the tabs you open every day. Save a custom home URL, jump to GitHub or YouTube, and open a pasted link in one click.",
+      "features": [
+        "Custom home URL",
+        "Quick launch buttons for GitHub, Stack Overflow, YouTube, and Discord",
+        "Pasted URL opening"
+      ],
+      "privacy": "Stores only the custom home URL in chrome.storage.local. No network calls and no analytics.",
+      "permissions": [
+        "tabs",
+        "storage"
+      ],
+      "sourcePath": "extensions/aether-launcher",
+      "zipPath": "dist-extensions/aether-launcher.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-focus-guard",
+      "name": "Aether Focus Guard",
+      "category": "Work / Gaming",
+      "description": "Block distracting domains during work sprints or gaming sessions.",
+      "storeDescription": "A local distraction blocker. Enter the domains that break focus and Aether blocks them at the browser network layer until the guard is turned off.",
+      "features": [
+        "One-click guard toggle",
+        "Editable domain list",
+        "No account, no sync, no telemetry"
+      ],
+      "privacy": "Domain list and guard state stay in chrome.storage.local. Blocking uses declarativeNetRequest with no external service.",
+      "permissions": [
+        "storage",
+        "declarativeNetRequest"
+      ],
+      "sourcePath": "extensions/aether-focus-guard",
+      "zipPath": "dist-extensions/aether-focus-guard.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-tab-sessions",
+      "name": "Aether Tab Session Manager",
+      "category": "Work",
+      "description": "Save and restore complete tab sessions from the extension popup.",
+      "storeDescription": "Snapshot current tabs before shutting down, then restore the entire working set with one click. Built for researchers, engineers, and anyone who keeps too many tabs open.",
+      "features": [
+        "Save current tabs",
+        "Restore a saved session",
+        "Delete stale sessions"
+      ],
+      "privacy": "Tab titles and URLs are stored locally in chrome.storage.local only.",
+      "permissions": [
+        "tabs",
+        "storage"
+      ],
+      "sourcePath": "extensions/aether-tab-sessions",
+      "zipPath": "dist-extensions/aether-tab-sessions.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-meeting-notes",
+      "name": "Aether Meeting Notes",
+      "category": "Work",
+      "description": "Fast local meeting notes with Markdown export.",
+      "storeDescription": "A no-friction notepad for calls, standups, and interviews. Notes autosave locally and export as a Markdown file when the meeting ends.",
+      "features": [
+        "Autosave while typing",
+        "Markdown-friendly text area",
+        "One-click .md export"
+      ],
+      "privacy": "Notes stay in chrome.storage.local until export. No cloud storage.",
+      "permissions": [
+        "storage",
+        "downloads"
+      ],
+      "sourcePath": "extensions/aether-meeting-notes",
+      "zipPath": "dist-extensions/aether-meeting-notes.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-clipboard-vault",
+      "name": "Aether Clipboard Vault",
+      "category": "Work / Coding",
+      "description": "Save text snippets locally and copy them back instantly.",
+      "storeDescription": "A local vault for addresses, responses, commands, and repeated text. Save an item once, copy it back in two clicks.",
+      "features": [
+        "Labeled clipboard entries",
+        "Instant copy",
+        "Local-only storage"
+      ],
+      "privacy": "All vault entries are stored in chrome.storage.local. The extension makes no network requests.",
+      "permissions": [
+        "storage",
+        "clipboardWrite"
+      ],
+      "sourcePath": "extensions/aether-clipboard-vault",
+      "zipPath": "dist-extensions/aether-clipboard-vault.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-code-snippets",
+      "name": "Aether Code Snippet Vault",
+      "category": "Coding",
+      "description": "Store reusable code snippets by language and copy them instantly.",
+      "storeDescription": "A local snippet manager for boilerplate, shell commands, SQL queries, and framework patterns. Tag each snippet by language and filter the list as you type.",
+      "features": [
+        "Language-tagged snippets",
+        "Live filter",
+        "One-click copy"
+      ],
+      "privacy": "Snippets stay in chrome.storage.local. No remote storage or telemetry.",
+      "permissions": [
+        "storage",
+        "clipboardWrite"
+      ],
+      "sourcePath": "extensions/aether-code-snippets",
+      "zipPath": "dist-extensions/aether-code-snippets.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-regex-lab",
+      "name": "Aether Regex Lab",
+      "category": "Coding",
+      "description": "Test regular expressions against sample text without leaving the browser.",
+      "storeDescription": "A compact regex workbench for engineers. Enter a pattern, set flags, and see every match highlighted immediately.",
+      "features": [
+        "Flag support",
+        "Live match counter",
+        "HTML-safe highlighting"
+      ],
+      "privacy": "Everything runs locally in the popup. No data leaves the browser.",
+      "permissions": [],
+      "sourcePath": "extensions/aether-regex-lab",
+      "zipPath": "dist-extensions/aether-regex-lab.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-json-formatter",
+      "name": "Aether JSON Formatter",
+      "category": "Coding",
+      "description": "Format, minify, and copy JSON payloads instantly.",
+      "storeDescription": "Paste raw JSON and turn it into readable output. Useful for API debugging, config editing, and log inspection.",
+      "features": [
+        "Pretty print",
+        "Minify",
+        "Copy formatted output"
+      ],
+      "privacy": "JSON is processed entirely inside the popup and is never uploaded.",
+      "permissions": [
+        "clipboardWrite"
+      ],
+      "sourcePath": "extensions/aether-json-formatter",
+      "zipPath": "dist-extensions/aether-json-formatter.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-git-sheet",
+      "name": "Aether Git Command Sheet",
+      "category": "Coding",
+      "description": "Searchable Git command reference with one-click copy.",
+      "storeDescription": "A fast local cheat sheet for the Git commands used every day: branches, rebase, stash, reset, remotes, and recovery.",
+      "features": [
+        "Filter by keyword",
+        "Copy command to clipboard",
+        "Works offline"
+      ],
+      "privacy": "No permissions beyond clipboard write. All command data is bundled in the extension.",
+      "permissions": [
+        "clipboardWrite"
+      ],
+      "sourcePath": "extensions/aether-git-sheet",
+      "zipPath": "dist-extensions/aether-git-sheet.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-game-wiki",
+      "name": "Aether Game Wiki Lookup",
+      "category": "Gaming",
+      "description": "Right-click any game term to search wiki results instantly.",
+      "storeDescription": "Select a boss, item, quest, or build term and open wiki search results from the context menu. Built for guides, wikis, and live co-op research.",
+      "features": [
+        "Selection context menu",
+        "General wiki search",
+        "Fandom-focused search"
+      ],
+      "privacy": "Searches open in a normal browser tab. The extension stores no data.",
+      "permissions": [
+        "contextMenus",
+        "tabs"
+      ],
+      "sourcePath": "extensions/aether-game-wiki",
+      "zipPath": "dist-extensions/aether-game-wiki.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-game-timer",
+      "name": "Aether Game Session Timer",
+      "category": "Gaming",
+      "description": "Track gaming sessions with a persistent local timer.",
+      "storeDescription": "A simple session clock for gaming nights. Start, pause, and reset a timer that survives popup closes and browser restarts.",
+      "features": [
+        "Persistent elapsed time",
+        "Pause and resume",
+        "Optional session goal"
+      ],
+      "privacy": "Timer state lives in chrome.storage.local only.",
+      "permissions": [
+        "storage"
+      ],
+      "sourcePath": "extensions/aether-game-timer",
+      "zipPath": "dist-extensions/aether-game-timer.zip",
+      "chromeStoreId": ""
+    },
+    {
+      "id": "aether-break-reminder",
+      "name": "Aether Break Reminder",
+      "category": "Work / Gaming",
+      "description": "Local break notifications for long work or gaming sessions.",
+      "storeDescription": "Set a break interval and get a local notification when it is time to step away. The alarm survives popup closes and browser restarts.",
+      "features": [
+        "Configurable interval",
+        "Persistent alarms",
+        "Local notifications only"
+      ],
+      "privacy": "Interval and enabled state stay in chrome.storage.local. No network access.",
+      "permissions": [
+        "storage",
+        "alarms",
+        "notifications"
+      ],
+      "sourcePath": "extensions/aether-break-reminder",
+      "zipPath": "dist-extensions/aether-break-reminder.zip",
+      "chromeStoreId": ""
+    }
+  ]
+}

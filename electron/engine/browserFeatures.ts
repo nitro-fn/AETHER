@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, session, shell } from 'electron';
+import * as fs from 'fs';
 import * as path from 'path';
 import { store } from '../storage/store';
 import { ADBLOCK_VERSION } from './adBlocker';
@@ -147,6 +148,18 @@ class BrowserFeatures {
       store.addExtensionPath(extPath);
     } catch (err) {
       console.error('Failed to load extension:', err);
+    }
+    return this.getExtensions();
+  }
+
+  async loadExtensionFromPath(extPath: string) {
+    if (!fs.existsSync(path.join(extPath, 'manifest.json'))) {
+      throw new Error('No manifest.json in ' + extPath);
+    }
+    const alreadyLoaded = session.defaultSession.getAllExtensions().some((ext) => ext.path === extPath);
+    if (!alreadyLoaded) {
+      await session.defaultSession.loadExtension(extPath, { allowFileAccess: false });
+      store.addExtensionPath(extPath);
     }
     return this.getExtensions();
   }

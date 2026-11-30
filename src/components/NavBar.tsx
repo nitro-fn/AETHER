@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Store,
   Sun,
   Moon,
   X,
@@ -332,6 +333,10 @@ export const NavBar: React.FC<NavBarProps> = ({
             </span>
           )}
         </span>
+
+        <button className="icon-btn" onClick={() => onOpenInternal('aether://store')} title="Extension Store">
+          <Store size={14} strokeWidth={1.4} />
+        </button>
 
         <button className="icon-btn" onClick={() => onOpenInternal('aether://extensions')} title="Extensions">
           <Puzzle size={14} strokeWidth={1.4} />

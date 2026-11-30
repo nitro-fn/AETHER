@@ -521,3 +521,11 @@ body,
 .premium-rise {
   animation: riseIn 320ms var(--ease-os) both;
 }
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}

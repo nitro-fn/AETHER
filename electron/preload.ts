@@ -154,6 +154,32 @@ const api = {
     },
   },
 
+  // First-party extension catalog and Chrome Web Store publishing bridge.
+  extensionStore: {
+    list: () => ipcRenderer.invoke('extension-store:list'),
+    install: (id: string) => ipcRenderer.invoke('extension-store:install', id),
+    openSource: (id: string) => ipcRenderer.invoke('extension-store:open-source', id),
+    openExternal: (url: string) => ipcRenderer.invoke('extension-store:open-external', url),
+  },
+
+  webstore: {
+    status: () => ipcRenderer.invoke('webstore:status'),
+    configure: (config: {
+      publisherId?: string;
+      clientId?: string;
+      clientSecret?: string;
+      refreshToken?: string;
+      itemIds?: Record<string, string>;
+    }) => ipcRenderer.invoke('webstore:configure', config),
+    publish: (id: string, options?: {
+      staged?: boolean;
+      skipReview?: boolean;
+      blockOnWarnings?: boolean;
+      deployPercentage?: number;
+    }) => ipcRenderer.invoke('webstore:publish', id, options || {}),
+    fetchStatus: (id: string) => ipcRenderer.invoke('webstore:fetch-status', id),
+  },
+
   // Aegis Shield — built-in ad / tracker blocker
   adblock: {
     getState: () => ipcRenderer.invoke('adblock:get-state'),

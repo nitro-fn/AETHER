@@ -155,9 +155,9 @@ const KNOWLEDGE: KnowledgeEntry[] = [
   },
   {
     id: 'extensions',
-    triggers: ['extensions', 'chrome web store', 'mv3'],
-    keywords: ['extension', 'manifest', 'v3', 'store', 'coding', 'gaming', 'work'],
-    answer: 'The repository generates twelve Manifest V3 extensions for work, coding, and gaming: launcher, focus guard, session manager, meeting notes, clipboard vault, snippet vault, regex lab, JSON formatter, Git sheet, game wiki lookup, session timer, and break reminder.',
+    triggers: ['extensions', 'chrome web store', 'extension store', 'mv3'],
+    keywords: ['extension', 'manifest', 'v3', 'store', 'coding', 'gaming', 'work', 'publish', 'google'],
+    answer: 'AETHER includes a first-party Extension Store at aether://store with twelve Manifest V3 extensions for work, coding, and gaming. It installs the bundled source directly and connects to Chrome Web Store API v2 to upload and publish updates to existing listings.',
   },
   {
     id: 'ios',

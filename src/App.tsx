@@ -6,6 +6,7 @@ import { NavBar } from './components/NavBar';
 import { Sidebar } from './components/Sidebar';
 import { NewTabPage } from './components/NewTabPage';
 import { SettingsPage } from './components/SettingsPage';
+import { ExtensionStorePage } from './components/ExtensionStorePage';
 import { ShieldPage } from './components/ShieldPage';
 import { SearchPage } from './components/SearchPage';
 import { AttendentPanel } from './components/AttendentPanel';
@@ -598,10 +599,15 @@ export const App: React.FC = () => {
             />
           )}
 
+          {isInternalPage && internalPageName === 'store' && (
+            <ExtensionStorePage onOpenExtensions={() => navigateActive('aether://extensions')} />
+          )}
+
           {isInternalPage &&
             internalPageName !== 'newtab' &&
             internalPageName !== 'adblock' &&
-            internalPageName !== 'search' && (
+            internalPageName !== 'search' &&
+            internalPageName !== 'store' && (
             <SettingsPage
               initialSection={
                 (internalQuery.get('section') as any) ||

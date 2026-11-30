@@ -7,6 +7,7 @@ import {
   FolderHeart,
   Puzzle,
   Settings,
+  Store,
   Trash2,
   ExternalLink,
 } from 'lucide-react';
@@ -19,7 +20,7 @@ import {
   SavedSiteItem,
 } from '../types';
 
-type SidebarSection = 'bookmarks' | 'history' | 'downloads' | 'reading' | 'saved' | 'extensions';
+type SidebarSection = 'bookmarks' | 'history' | 'downloads' | 'reading' | 'saved' | 'extensions' | 'store';
 
 interface SidebarProps {
   bookmarks: BookmarkItem[];
@@ -61,6 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'reading', label: 'Reading List', icon: <BookOpen size={14} /> },
     { id: 'saved', label: 'Saved Sites', icon: <FolderHeart size={14} /> },
     { id: 'extensions', label: 'Extensions', icon: <Puzzle size={14} /> },
+    { id: 'store', label: 'Store', icon: <Store size={14} /> },
   ];
 
   return (
@@ -238,6 +240,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ))}
             <button className="pill-btn" onClick={() => onNavigate('aether://extensions')} style={{ marginTop: 6 }}>
               Manage Extensions
+            </button>
+          </>
+        )}
+
+        {section === 'store' && (
+          <>
+            <EmptyNote text="First-party Aether extensions with Chrome Web Store publishing." />
+            <button className="pill-btn" onClick={() => onNavigate('aether://store')}>
+              Open Extension Store
             </button>
           </>
         )}

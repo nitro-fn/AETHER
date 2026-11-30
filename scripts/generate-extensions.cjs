@@ -1357,15 +1357,34 @@ npm run build:extensions
 npm run verify:extensions
 \`\`\`
 
-Each folder under \`extensions/\` contains a full extension: manifest, popup HTML/CSS/JS, optional service worker, README listing copy, and 16/32/48/128 PNG icons.
+Each folder under \`extensions/\` contains a full extension: manifest, popup HTML/CSS/JS, optional service worker, README listing copy, and 16/32/48/128 PNG icons. \`extensions/catalog.json\` is the machine-readable catalog consumed by AETHER's built-in Extension Store (\`aether://store\`).
 
 ## Publish
 
-Upload each ZIP from \`dist-extensions/\` to the Chrome Web Store Developer Dashboard. Use the \`README.md\` inside each extension folder for the store description, feature bullets, and privacy text.
+Upload each ZIP from \`dist-extensions/\` to the Chrome Web Store Developer Dashboard once to create the item and listing. Use the \`README.md\` inside each extension folder for the store description, feature bullets, and privacy text. After the item exists, enter its Chrome Web Store item ID in AETHER's Extension Store connector to upload and publish later versions through the Chrome Web Store API v2.
 
 The publisher account, store listing fields, screenshots, and privacy-policy URL are configured in the dashboard; the code packages are complete before that step.
 `;
 fs.writeFileSync(path.join(extensionsRoot, 'README.md'), catalog);
+
+const storeCatalog = {
+  version: 1,
+  source: 'scripts/generate-extensions.cjs',
+  items: extensions.map((ext) => ({
+    id: ext.id,
+    name: ext.name,
+    category: ext.category,
+    description: ext.description,
+    storeDescription: ext.storeDescription,
+    features: ext.features,
+    privacy: ext.privacy,
+    permissions: ext.permissions || [],
+    sourcePath: `extensions/${ext.id}`,
+    zipPath: `dist-extensions/${ext.id}.zip`,
+    chromeStoreId: '',
+  })),
+};
+fs.writeFileSync(path.join(extensionsRoot, 'catalog.json'), JSON.stringify(storeCatalog, null, 2) + '\n');
 
 const packPath = path.join(zipRoot, 'aether-extension-store-pack.zip');
 fs.writeFileSync(packPath, createZip([

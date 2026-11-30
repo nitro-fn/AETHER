@@ -169,6 +169,8 @@ export class TabManager {
         return 'Downloads';
       case 'extensions':
         return 'Extensions';
+      case 'store':
+        return 'Extension Store';
       case 'adblock':
         return 'Aegis Shield';
       default:

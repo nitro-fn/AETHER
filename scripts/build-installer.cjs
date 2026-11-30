@@ -68,6 +68,8 @@ fs.mkdirSync(packagedApp, { recursive: true });
 copy(path.join(root, 'dist'), path.join(packagedApp, 'dist'));
 copy(path.join(root, 'dist-electron'), path.join(packagedApp, 'dist-electron'));
 copy(path.join(root, 'assets'), path.join(packagedApp, 'assets'));
+copy(path.join(root, 'extensions'), path.join(packagedApp, 'extensions'));
+copy(path.join(root, 'dist-extensions'), path.join(packagedApp, 'dist-extensions'));
 fs.writeFileSync(path.join(packagedApp, 'package.json'), JSON.stringify({
   name: 'aether-browser',
   version,

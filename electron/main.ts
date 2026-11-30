@@ -4,6 +4,7 @@ import { store } from './storage/store';
 import { transparencyEngine } from './engine/transparency';
 import { tabManager } from './engine/tabManager';
 import { browserFeatures } from './engine/browserFeatures';
+import { extensionStore } from './engine/extensionStore';
 import { adBlocker } from './engine/adBlocker';
 import { createMainWindow } from './engine/windowManager';
 import { miniPlayer } from './engine/miniPlayer';
@@ -336,6 +337,16 @@ function registerIpcHandlers() {
   ipcMain.handle('extensions:list', () => browserFeatures.getExtensions());
   ipcMain.handle('extensions:load', () => browserFeatures.loadExtensionFromDialog());
   ipcMain.handle('extensions:remove', (_ev, id) => browserFeatures.removeExtension(id));
+
+  // First-party Extension Store and Chrome Web Store connector.
+  ipcMain.handle('extension-store:list', () => extensionStore.list());
+  ipcMain.handle('extension-store:install', (_ev, id) => extensionStore.install(id));
+  ipcMain.handle('extension-store:open-source', (_ev, id) => extensionStore.openSource(id));
+  ipcMain.handle('extension-store:open-external', (_ev, url) => extensionStore.openExternal(url));
+  ipcMain.handle('webstore:status', () => extensionStore.status());
+  ipcMain.handle('webstore:configure', (_ev, config) => extensionStore.configure(config));
+  ipcMain.handle('webstore:publish', (_ev, id, options) => extensionStore.publish(id, options || {}));
+  ipcMain.handle('webstore:fetch-status', (_ev, id) => extensionStore.fetchStatus(id));
 
   // Aegis Shield — built-in ad / tracker blocker
   ipcMain.handle('adblock:get-state', () => adBlocker.getState());

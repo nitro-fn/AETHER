@@ -84,9 +84,10 @@ npm run release:publish
 ```powershell
 npm run build:extensions
 npm run verify:extensions
+npm run verify:store
 ```
 
-Upload-ready ZIPs land in `dist-extensions/`, plus `aether-extension-store-pack.zip` containing the whole family. See `extensions/README.md` for the catalog and per-extension store copy.
+Upload-ready ZIPs land in `dist-extensions/`, plus `aether-extension-store-pack.zip` containing the whole family. `extensions/catalog.json` is the machine-readable catalog used by the built-in store at `aether://store`. See `extensions/README.md` for the catalog and per-extension store copy.
 
 | Extension | Category |
 | --- | --- |
@@ -103,7 +104,9 @@ Upload-ready ZIPs land in `dist-extensions/`, plus `aether-extension-store-pack.
 | Aether Game Session Timer | Gaming |
 | Aether Break Reminder | Work / Gaming |
 
-Publishing to the Chrome Web Store requires the publisher account, dashboard listing fields, screenshots, and privacy-policy URL. The generated ZIPs are complete before that step.
+The in-app Extension Store is reachable from the toolbar store icon, the Sidebar **Store** tile, or `aether://store`. It installs the bundled unpacked extensions into the Chromium session and opens their generated source folders.
+
+The **Google connector** tab talks to Chrome Web Store API v2. It stores the publisher ID, OAuth client ID, client secret, refresh token, and per-extension item IDs in the Aether user-data folder using OS encryption where available. It can fetch item status and upload/publish updates to existing items. Google's API cannot create the first listing, so each ZIP must be uploaded once in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole); paste the resulting item ID into the connector to automate later releases. Dashboard listing fields, screenshots, and the privacy-policy URL are also configured there.
 
 ## iOS / iPhone
 
