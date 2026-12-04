@@ -70,17 +70,33 @@ export class TabManager {
   }
 
   private getSearchUrl(query: string): string {
-    const engine = store.getSettings().searchEngine;
+    const settings = store.getSettings();
+    const engine = settings.searchEngine;
     const q = encodeURIComponent(query);
     switch (engine) {
       case 'duckduckgo':
         return `https://duckduckgo.com/?q=${q}`;
       case 'bing':
         return `https://www.bing.com/search?q=${q}`;
+      case 'brave':
+        return `https://search.brave.com/search?q=${q}`;
+      case 'ecosia':
+        return `https://www.ecosia.org/search?q=${q}`;
+      case 'startpage':
+        return `https://www.startpage.com/sp/search?query=${q}`;
+      case 'yahoo':
+        return `https://search.yahoo.com/search?p=${q}`;
       case 'perplexity':
         return `https://www.perplexity.ai/search?q=${q}`;
       case 'aether':
         return `aether://search?q=${q}`;
+      case 'custom': {
+        const custom = settings.customSearchEngines[0];
+        if (custom?.urlTemplate?.includes('%s')) {
+          return custom.urlTemplate.replace(/%s/g, q);
+        }
+        return `https://www.google.com/search?q=${q}`;
+      }
       default:
         return `https://www.google.com/search?q=${q}`;
     }

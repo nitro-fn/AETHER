@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -177,7 +177,7 @@ export const NavBar: React.FC<NavBarProps> = ({
             e.target.select();
           }}
           onBlur={() => setFocused(false)}
-          placeholder={settings.searchEngine === 'aether' ? 'Ask Aether Search' : 'Search or enter address'}
+          placeholder={settings.searchEngine === 'aether' ? 'Ask Aether Search' : `Search with ${settings.searchEngine === 'custom' ? (settings.customSearchEngines?.[0]?.name || 'Custom Engine') : settings.searchEngine} or enter address`}
           style={{
             flex: 1,
             background: 'transparent',
@@ -284,7 +284,7 @@ export const NavBar: React.FC<NavBarProps> = ({
           title={
             miniAvailable
               ? miniPlayerOpen
-                ? `YouTube Mini Player — ${miniPlayerPinned ? 'Pinned' : 'Unpinned'} (Ctrl+Shift+M)`
+                ? `YouTube Mini Player â€” ${miniPlayerPinned ? 'Pinned' : 'Unpinned'} (Ctrl+Shift+M)`
                 : 'Open YouTube Mini Player (Ctrl+Shift+M)'
               : 'Open a YouTube video to use Mini Player'
           }
@@ -304,7 +304,7 @@ export const NavBar: React.FC<NavBarProps> = ({
           <button
             className={`icon-btn ${shieldBlocked > 0 ? 'active' : ''}`}
             onClick={() => onOpenInternal('aether://adblock')}
-            title={`Aegis Shield — ${shieldBlocked} request${shieldBlocked === 1 ? '' : 's'} blocked this session`}
+            title={`Aegis Shield â€” ${shieldBlocked} request${shieldBlocked === 1 ? '' : 's'} blocked this session`}
           >
             <ShieldCheck size={15} strokeWidth={1.4} />
           </button>

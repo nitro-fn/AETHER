@@ -10,6 +10,15 @@ export type TabAnimation = 'instant' | 'snap' | 'smooth' | 'elastic';
 export type TabTextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
 export type BackgroundFit = 'cover' | 'contain' | 'stretch' | 'tile';
 export type BackgroundPosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
+export type SearchEnginePreset = 'google' | 'duckduckgo' | 'bing' | 'brave' | 'ecosia' | 'startpage' | 'yahoo' | 'perplexity' | 'aether' | 'custom';
+export type VpnProtocol = 'http' | 'https' | 'socks4' | 'socks5';
+
+export interface CustomSearchEngine {
+  id: string;
+  name: string;
+  urlTemplate: string;
+  suggestionUrl?: string;
+}
 
 export interface BrowserSettings {
   theme: 'dark' | 'light';
@@ -25,7 +34,8 @@ export interface BrowserSettings {
   backdropMaterial: 'acrylic' | 'mica' | 'tabbed' | 'none';
   verticalTabs: boolean;
   sidebarOpen: boolean;
-  searchEngine: 'google' | 'duckduckgo' | 'bing' | 'perplexity' | 'aether';
+  searchEngine: SearchEnginePreset;
+  customSearchEngines: CustomSearchEngine[];
   homepage: string;
   blockTrackers: boolean;
   httpsOnly: boolean;
@@ -33,6 +43,11 @@ export interface BrowserSettings {
   showTabPreviews: boolean;
   compactMode: boolean;
   performanceMode: boolean;
+  vpnEnabled: boolean;
+  vpnProtocol: VpnProtocol;
+  vpnHost: string;
+  vpnPort: number;
+  vpnBypassHosts: string;
   tabShape: TabShape;
   tabWidth: number;
   tabMinWidth: number;
@@ -339,6 +354,7 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   verticalTabs: false,
   sidebarOpen: false,
   searchEngine: 'google',
+  customSearchEngines: [],
   homepage: 'aether://newtab',
   blockTrackers: true,
   httpsOnly: false,
@@ -346,6 +362,11 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   showTabPreviews: true,
   compactMode: false,
   performanceMode: false,
+  vpnEnabled: false,
+  vpnProtocol: 'socks5',
+  vpnHost: '',
+  vpnPort: 1080,
+  vpnBypassHosts: '<local>;localhost;127.0.0.1;::1',
   tabShape: 'rounded',
   tabWidth: 132,
   tabMinWidth: 86,
@@ -447,9 +468,29 @@ function normalizeSettings(input: any): BrowserSettings {
     ),
     searchEngine: enumSetting(
       raw.searchEngine,
-      ['google', 'duckduckgo', 'bing', 'perplexity', 'aether'] as const,
+      ['google', 'duckduckgo', 'bing', 'brave', 'ecosia', 'startpage', 'yahoo', 'perplexity', 'aether', 'custom'] as const,
       DEFAULT_SETTINGS.searchEngine
     ),
+    customSearchEngines: Array.isArray(raw.customSearchEngines)
+      ? raw.customSearchEngines
+          .map((item: any, index: number) => {
+            const urlTemplate = typeof item?.urlTemplate === 'string' ? item.urlTemplate.trim() : '';
+            if (!/%s/i.test(urlTemplate)) return null;
+            return {
+              id: typeof item?.id === 'string' && item.id.trim() ? item.id.trim().slice(0, 64) : `custom-${index}-${Date.now()}`,
+              name: typeof item?.name === 'string' && item.name.trim() ? item.name.trim().slice(0, 64) : `Custom ${index + 1}`,
+              urlTemplate: urlTemplate.slice(0, 2048),
+              suggestionUrl: typeof item?.suggestionUrl === 'string' ? item.suggestionUrl.trim().slice(0, 2048) : '',
+            } as CustomSearchEngine;
+          })
+          .filter((item: CustomSearchEngine | null): item is CustomSearchEngine => Boolean(item))
+          .slice(0, 12)
+      : DEFAULT_SETTINGS.customSearchEngines,
+    vpnEnabled: boolSetting(raw.vpnEnabled, DEFAULT_SETTINGS.vpnEnabled),
+    vpnProtocol: enumSetting(raw.vpnProtocol, ['http', 'https', 'socks4', 'socks5'] as const, DEFAULT_SETTINGS.vpnProtocol),
+    vpnHost: typeof raw.vpnHost === 'string' ? raw.vpnHost.trim().slice(0, 255) : DEFAULT_SETTINGS.vpnHost,
+    vpnPort: clampSetting(raw.vpnPort, 1, 65535, DEFAULT_SETTINGS.vpnPort),
+    vpnBypassHosts: typeof raw.vpnBypassHosts === 'string' ? raw.vpnBypassHosts.slice(0, 4096) : DEFAULT_SETTINGS.vpnBypassHosts,
     windowOpacity: clampSetting(raw.windowOpacity, 0.35, 1, DEFAULT_SETTINGS.windowOpacity),
     backgroundImageOpacity: clampSetting(raw.backgroundImageOpacity, 0.05, 1, DEFAULT_SETTINGS.backgroundImageOpacity),
     backgroundImageBlur: clampSetting(raw.backgroundImageBlur, 0, 40, DEFAULT_SETTINGS.backgroundImageBlur),

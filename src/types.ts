@@ -27,6 +27,15 @@ export type TabAnimation = 'instant' | 'snap' | 'smooth' | 'elastic';
 export type TabTextTransform = 'none' | 'uppercase' | 'lowercase' | 'capitalize';
 export type BackgroundFit = 'cover' | 'contain' | 'stretch' | 'tile';
 export type BackgroundPosition = 'center' | 'top' | 'bottom' | 'left' | 'right';
+export type SearchEnginePreset = 'google' | 'duckduckgo' | 'bing' | 'brave' | 'ecosia' | 'startpage' | 'yahoo' | 'perplexity' | 'aether' | 'custom';
+export type VpnProtocol = 'http' | 'https' | 'socks4' | 'socks5';
+
+export interface CustomSearchEngine {
+  id: string;
+  name: string;
+  urlTemplate: string;
+  suggestionUrl?: string;
+}
 
 export interface BrowserSettings {
   theme: 'dark' | 'light';
@@ -42,7 +51,8 @@ export interface BrowserSettings {
   backdropMaterial: 'acrylic' | 'mica' | 'tabbed' | 'none';
   verticalTabs: boolean;
   sidebarOpen: boolean;
-  searchEngine: 'google' | 'duckduckgo' | 'bing' | 'perplexity' | 'aether';
+  searchEngine: SearchEnginePreset;
+  customSearchEngines: CustomSearchEngine[];
   homepage: string;
   blockTrackers: boolean;
   httpsOnly: boolean;
@@ -50,6 +60,11 @@ export interface BrowserSettings {
   showTabPreviews: boolean;
   compactMode: boolean;
   performanceMode: boolean;
+  vpnEnabled: boolean;
+  vpnProtocol: VpnProtocol;
+  vpnHost: string;
+  vpnPort: number;
+  vpnBypassHosts: string;
   tabShape: TabShape;
   tabWidth: number;
   tabMinWidth: number;

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+﻿import { contextBridge, ipcRenderer } from 'electron';
 
 export type AetherAPI = typeof api;
 
@@ -47,6 +47,17 @@ const api = {
     status: () => ipcRenderer.invoke('defaultBrowser:status'),
     set: () => ipcRenderer.invoke('defaultBrowser:set'),
     openSettings: () => ipcRenderer.invoke('defaultBrowser:settings'),
+  },
+
+  vpn: {
+    status: () => ipcRenderer.invoke('vpn:status'),
+    set: (config: {
+      enabled?: boolean;
+      protocol?: 'http' | 'https' | 'socks4' | 'socks5';
+      host?: string;
+      port?: number;
+      bypassHosts?: string;
+    }) => ipcRenderer.invoke('vpn:set', config),
   },
 
   // Self-updater: GitHub Releases check, verified download, staged install
@@ -180,7 +191,7 @@ const api = {
     fetchStatus: (id: string) => ipcRenderer.invoke('webstore:fetch-status', id),
   },
 
-  // Aegis Shield — built-in ad / tracker blocker
+  // Aegis Shield â€” built-in ad / tracker blocker
   adblock: {
     getState: () => ipcRenderer.invoke('adblock:get-state'),
     setEnabled: (enabled: boolean) => ipcRenderer.invoke('adblock:set-enabled', enabled),
@@ -219,7 +230,7 @@ const api = {
     getPageContext: () => ipcRenderer.invoke('ai:page-context'),
   },
 
-  // Aether Search — branded Google search with Attendent answers
+  // Aether Search â€” branded Google search with Attendent answers
   search: {
     config: () => ipcRenderer.invoke('search:aether-config-get'),
     setConfig: (config: {

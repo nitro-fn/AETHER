@@ -1,4 +1,4 @@
-# AETHER
+﻿# AETHER
 
 A low-resource Chromium browser shell with a monochromatic titanium/glass interface, incognito entrance choreography, Aegis Shield, Attendent AI, Aether Search, a floating YouTube mini player, and a reversible one-click performance profile.
 
@@ -33,11 +33,17 @@ npm run verify:extensions
 
 `verify:ai` clears external credentials, boots the real app, and drives Attendent through the preload bridge to confirm Aether Core answers without an API key, calculates, explains concepts, handles questions outside its fact base, blocks cheat requests, blocks roleplay requests, and gives page-context guidance. `verify:installed` performs a silent install with `/no-shortcuts /no-default`, boots the packaged app over CDP, checks the browser bridges, then uninstalls. `verify:default` verifies Aether ProgId/capability registration, installer status output, App Paths resolution, and the signed Windows `UserChoiceLatest` hashes. `verify:update` serves a local GitHub-style release feed and installer, then drives the real preload bridge through check, verified download, state events, staged file cleanup, discard, missing-asset error reporting, and fallback feed recovery. `verify:tabs` boots the real app and checks tab geometry, shape, typography, images, borders, persistence, and live CSS application. `verify:extensions` checks every generated Manifest V3 package, icon, ZIP, and JavaScript source file.
 
+## Search engines & VPN
+
+`Settings -> Search & Homepage` supports preset engines (Aether Search, Google, DuckDuckGo, Bing, Brave Search, Ecosia, Startpage, Yahoo, Perplexity) and a custom engine. Custom engines use a URL template with `%s` as the query placeholder. The selected engine is used for address-bar queries; `aether://search` remains available for Aether Search.
+
+`Settings -> VPN & Proxy` adds built-in browser proxy/VPN routing through Chromium session proxy settings. Configure protocol (`SOCKS5`, `SOCKS4`, `HTTPS`, `HTTP`), host, port, and bypass hosts. Aether applies the proxy to the browser session; it does not provision a VPN account or run a tunnel service itself.
+
 ## Appearance
 
-`Settings → Appearance & Theme` sets the accent color and browser background independently of dark/light mode. Accent swatches and a color picker write `accentColor`; background swatches and a color picker write `backgroundColor`. A custom canvas derives chrome, surface, border, shadow, and text tokens from its luminance so light and dark custom backgrounds stay readable. `Custom Browser Background` accepts an uploaded image or URL and exposes fit, position, opacity, and blur controls. `Reset theme colors` clears both overrides and restores the current theme defaults.
+`Settings â†’ Appearance & Theme` sets the accent color and browser background independently of dark/light mode. Accent swatches and a color picker write `accentColor`; background swatches and a color picker write `backgroundColor`. A custom canvas derives chrome, surface, border, shadow, and text tokens from its luminance so light and dark custom backgrounds stay readable. `Custom Browser Background` accepts an uploaded image or URL and exposes fit, position, opacity, and blur controls. `Reset theme colors` clears both overrides and restores the current theme defaults.
 
-`Settings → Tab Customization` controls the tab strip and vertical rail: tab shape, fixed or adaptive width, height, minimum and maximum width, corner radius, spacing, material, surface color, opacity, glass blur, brightness, inactive opacity, borders, shadow, active indicator, hover effect, animations, typography, and favicon/title/close/group/secure-button visibility. Each tab, the horizontal strip, and the vertical rail can use a custom uploaded image or URL with fit and position controls. `Reset tab styles` restores the stock tab appearance. Geometry changes update the titlebar height and native window bounds so draggable space stays aligned with the configured tab height and rail width.
+`Settings â†’ Tab Customization` controls the tab strip and vertical rail: tab shape, fixed or adaptive width, height, minimum and maximum width, corner radius, spacing, material, surface color, opacity, glass blur, brightness, inactive opacity, borders, shadow, active indicator, hover effect, animations, typography, and favicon/title/close/group/secure-button visibility. Each tab, the horizontal strip, and the vertical rail can use a custom uploaded image or URL with fit and position controls. `Reset tab styles` restores the stock tab appearance. Geometry changes update the titlebar height and native window bounds so draggable space stays aligned with the configured tab height and rail width.
 
 ## Performance profile
 
@@ -53,10 +59,10 @@ Aether registers the `AetherHTML` ProgId, URL/file capabilities, `RegisteredAppl
 
 Installer switches:
 
-- `/silent <dir> [/no-shortcuts] [/no-default] [/launch]` — unattended install.
-- `/set-default <path-to-Aether.exe>` — refresh registration and open the Windows default-apps page.
-- `/default-browser-status` — prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
-- `/uninstall <dir> [/silent]` — remove shortcuts, registry entries, and schedule directory cleanup.
+- `/silent <dir> [/no-shortcuts] [/no-default] [/launch]` â€” unattended install.
+- `/set-default <path-to-Aether.exe>` â€” refresh registration and open the Windows default-apps page.
+- `/default-browser-status` â€” prints `1` when HTTP and HTTPS resolve to `AetherHTML`, otherwise `0`.
+- `/uninstall <dir> [/silent]` â€” remove shortcuts, registry entries, and schedule directory cleanup.
 
 ## Aether Core AI
 
@@ -78,7 +84,7 @@ $env:GITHUB_TOKEN = "github-token-with-repo-scope"
 npm run release:publish
 ```
 
-`release:prepare` copies `Aether-Setup-<version>.exe` from Downloads into `release/`, writes `Aether-Setup-<version>.exe.sha256`, `latest.json`, and `RELEASE_NOTES.md`. `release:publish` creates or updates the `v<version>` GitHub Release and uploads the installer, checksum, feed, and notes. The checksum sidecar is the trust anchor — releases without it are rejected by the updater.
+`release:prepare` copies `Aether-Setup-<version>.exe` from Downloads into `release/`, writes `Aether-Setup-<version>.exe.sha256`, `latest.json`, and `RELEASE_NOTES.md`. `release:publish` creates or updates the `v<version>` GitHub Release and uploads the installer, checksum, feed, and notes. The checksum sidecar is the trust anchor â€” releases without it are rejected by the updater.
 
 ## Extension store family
 

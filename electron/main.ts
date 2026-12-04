@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+﻿import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { execFileSync } from 'child_process';
 import { store } from './storage/store';
 import { transparencyEngine } from './engine/transparency';
@@ -10,6 +10,7 @@ import { createMainWindow } from './engine/windowManager';
 import { miniPlayer } from './engine/miniPlayer';
 import { queryAttendentAI, resolveAIProvider } from './engine/aiService';
 import { runAetherSearch } from './engine/aetherSearch';
+import { applyVpnFromSettings, getVpnStatus } from './engine/vpn';
 import {
   applyOptimizationProfile,
   applyPerformanceSwitches,
@@ -128,7 +129,7 @@ if (!store.getSettings().hardwareAcceleration) {
   app.disableHardwareAcceleration();
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   mainWindow = createMainWindow(isDev);
   adBlocker.init(mainWindow);
   miniPlayer.attachMainWindow(mainWindow);
@@ -139,6 +140,7 @@ app.whenReady().then(() => {
     }
   });
   startAutoCheck();
+  await applyVpnFromSettings();
 
   const initialUrl = extractUrlFromArgv(process.argv);
 
@@ -219,7 +221,7 @@ function registerIpcHandlers() {
     return { closed, ...tabManager.getIncognitoState() };
   });
 
-  // YouTube mini player — independent always-on-top window for desktop multitasking.
+  // YouTube mini player â€” independent always-on-top window for desktop multitasking.
   ipcMain.handle('mini:open', (_ev, url) => miniPlayer.open(String(url || '')));
   ipcMain.handle('mini:close', () => miniPlayer.close());
   ipcMain.handle('mini:state', () => miniPlayer.getState());
@@ -264,7 +266,7 @@ function registerIpcHandlers() {
   ipcMain.handle('tabs:group-toggle', (_ev, groupId) => tabManager.toggleGroupCollapse(groupId));
   ipcMain.handle('tabs:context-menu', (_ev, tabId) => tabManager.showContextMenu(tabId));
 
-  // One-click optimizer — persists a low-overhead profile and cold-restarts
+  // One-click optimizer â€” persists a low-overhead profile and cold-restarts
   // so Chromium switches and window composition settings take effect.
   const applyCurrentTransparency = () => {
     if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -290,13 +292,13 @@ function registerIpcHandlers() {
     return { ok: true, restarting: true, status };
   });
 
-  // Default browser integration — Windows 11 requires the Settings handoff for
+  // Default browser integration â€” Windows 11 requires the Settings handoff for
   // the signed UserChoiceLatest write; the app owns registration and URL intake.
   ipcMain.handle('defaultBrowser:status', () => getDefaultBrowserStatus());
   ipcMain.handle('defaultBrowser:set', () => requestDefaultBrowser());
   ipcMain.handle('defaultBrowser:settings', () => shell.openExternal(DEFAULT_APPS_URL));
 
-  // Updater — GitHub Releases feed, staged installer, checksum verification.
+  // Updater â€” GitHub Releases feed, staged installer, checksum verification.
   ipcMain.handle('update:status', () => buildStatus());
   ipcMain.handle('update:check', () => checkForUpdates());
   ipcMain.handle('update:download', () => downloadUpdate());
@@ -308,12 +310,26 @@ function registerIpcHandlers() {
 
   // Settings & Browser data
   ipcMain.handle('settings:get', () => store.getSettings());
-  ipcMain.handle('settings:update', (_ev, patch) => {
+  ipcMain.handle('settings:update', async (_ev, patch) => {
     const settings = store.updateSettings(patch);
+    if (patch && (patch.vpnEnabled !== undefined || patch.vpnProtocol !== undefined || patch.vpnHost !== undefined || patch.vpnPort !== undefined || patch.vpnBypassHosts !== undefined)) {
+      await applyVpnFromSettings();
+    }
     BrowserWindow.getAllWindows().forEach((win) => {
       if (!win.isDestroyed()) win.webContents.send('settings:changed', settings);
     });
     return settings;
+  });
+
+  ipcMain.handle('vpn:status', () => getVpnStatus());
+  ipcMain.handle('vpn:set', async (_ev, config) => {
+    store.updateSettings(config || {});
+    const status = await applyVpnFromSettings();
+    const settings = store.getSettings();
+    BrowserWindow.getAllWindows().forEach((win) => {
+      if (!win.isDestroyed()) win.webContents.send('settings:changed', settings);
+    });
+    return status;
   });
   ipcMain.handle('bookmarks:list', () => store.getBookmarks());
   ipcMain.handle('bookmarks:add', (_ev, item) => store.addBookmark(item));
@@ -348,7 +364,7 @@ function registerIpcHandlers() {
   ipcMain.handle('webstore:publish', (_ev, id, options) => extensionStore.publish(id, options || {}));
   ipcMain.handle('webstore:fetch-status', (_ev, id) => extensionStore.fetchStatus(id));
 
-  // Aegis Shield — built-in ad / tracker blocker
+  // Aegis Shield â€” built-in ad / tracker blocker
   ipcMain.handle('adblock:get-state', () => adBlocker.getState());
   ipcMain.handle('adblock:set-enabled', (_ev, enabled) => adBlocker.setEnabled(Boolean(enabled)));
   ipcMain.handle('adblock:set-level', (_ev, level) => adBlocker.setLevel(level));
@@ -368,7 +384,7 @@ function registerIpcHandlers() {
       engine: activeProvider === 'aether' ? 'Aether Core' : activeProvider,
       model: activeProvider === 'aether' && (cfg.model === 'auto' || !cfg.model) ? 'aether-core-1' : cfg.model,
       hasKey: Boolean(cfg.apiKey),
-      apiKeyMasked: cfg.apiKey ? `${cfg.apiKey.slice(0, 4)}••••${cfg.apiKey.slice(-4)}` : '',
+      apiKeyMasked: cfg.apiKey ? `${cfg.apiKey.slice(0, 4)}â€¢â€¢â€¢â€¢${cfg.apiKey.slice(-4)}` : '',
       baseUrl: cfg.baseUrl,
     };
   });
@@ -402,14 +418,14 @@ function registerIpcHandlers() {
     });
   });
 
-  // Aether Search — Google results + Attendent synthesis
+  // Aether Search â€” Google results + Attendent synthesis
   const sanitizeSearchConfig = () => {
     const cfg = store.getAetherSearchConfig();
     return {
       enabled: cfg.enabled,
       cx: cfg.cx,
       hasKey: Boolean(cfg.apiKey),
-      apiKeyMasked: cfg.apiKey ? `${cfg.apiKey.slice(0, 4)}••••${cfg.apiKey.slice(-4)}` : '',
+      apiKeyMasked: cfg.apiKey ? `${cfg.apiKey.slice(0, 4)}â€¢â€¢â€¢â€¢${cfg.apiKey.slice(-4)}` : '',
     };
   };
 

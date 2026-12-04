@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { Glasses } from 'lucide-react';
 import { WindowControls } from './components/WindowControls';
 import { TabBar } from './components/TabBar';
@@ -176,6 +176,7 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   verticalTabs: false,
   sidebarOpen: false,
   searchEngine: 'google',
+  customSearchEngines: [],
   homepage: 'aether://newtab',
   blockTrackers: true,
   httpsOnly: false,
@@ -183,6 +184,11 @@ const DEFAULT_SETTINGS: BrowserSettings = {
   showTabPreviews: true,
   compactMode: false,
   performanceMode: false,
+  vpnEnabled: false,
+  vpnProtocol: 'socks5',
+  vpnHost: '',
+  vpnPort: 1080,
+  vpnBypassHosts: '<local>;localhost;127.0.0.1;::1',
   tabShape: 'rounded',
   tabWidth: 132,
   tabMinWidth: 86,
@@ -550,7 +556,7 @@ export const App: React.FC = () => {
         {incognitoActive && (
           <div
             className="incognito-badge"
-            title={`${incognitoCount} incognito tab${incognitoCount === 1 ? '' : 's'} — ${incognitoState.partition}`}
+            title={`${incognitoCount} incognito tab${incognitoCount === 1 ? '' : 's'} â€” ${incognitoState.partition}`}
           >
             <Glasses size={11} /> Incognito
           </div>

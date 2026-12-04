@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   Cpu,
   Download,
@@ -24,6 +24,7 @@ type SettingsSection =
   | 'tabs'
   | 'search'
   | 'aether'
+  | 'vpn'
   | 'privacy'
   | 'downloads'
   | 'extensions'
@@ -190,6 +191,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     { id: 'tabs', label: 'Tab Customization', icon: <Layout size={15} /> },
     { id: 'search', label: 'Search & Homepage', icon: <Search size={15} /> },
     { id: 'aether', label: 'Attendent & Aether Search', icon: <Sparkles size={15} /> },
+    { id: 'vpn', label: 'VPN & Proxy', icon: <Shield size={15} /> },
     { id: 'privacy', label: 'Privacy, Security & Passwords', icon: <Shield size={15} /> },
     { id: 'downloads', label: 'Downloads', icon: <Download size={15} /> },
     { id: 'extensions', label: 'Extensions', icon: <Puzzle size={15} /> },
@@ -229,7 +231,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       baseUrl: res.baseUrl || '',
       hasKey: Boolean(res.hasKey),
       apiKeyMasked: aiConfig.apiKey
-        ? `${aiConfig.apiKey.slice(0, 4)}••••${aiConfig.apiKey.slice(-4)}`
+        ? `${aiConfig.apiKey.slice(0, 4)}â€¢â€¢â€¢â€¢${aiConfig.apiKey.slice(-4)}`
         : aiConfig.apiKeyMasked,
     });
     flashNotice(
@@ -251,7 +253,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       cx: res.cx || '',
       hasKey: Boolean(res.hasKey),
       apiKeyMasked: searchConfig.apiKey
-        ? `${searchConfig.apiKey.slice(0, 4)}••••${searchConfig.apiKey.slice(-4)}`
+        ? `${searchConfig.apiKey.slice(0, 4)}â€¢â€¢â€¢â€¢${searchConfig.apiKey.slice(-4)}`
         : res.apiKeyMasked || '',
     });
     flashNotice(setSearchNotice, 'Aether Search credentials saved locally.');
@@ -275,7 +277,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         ? await window.aether.performance.restore()
         : await window.aether.performance.optimize();
       setPerfStatus(res?.status || (await window.aether.performance.status()));
-      setPerfNotice(restore ? 'Standard profile restored. Restarting…' : 'Low-overhead profile applied. Restarting…');
+      setPerfNotice(restore ? 'Standard profile restored. Restartingâ€¦' : 'Low-overhead profile applied. Restartingâ€¦');
     } catch (err) {
       setPerfNotice(String(err));
       setPerfBusy(false);
@@ -286,7 +288,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     try {
       const res = await window.aether.defaultBrowser.set();
       setDefaultStatus(res?.status || (await window.aether.defaultBrowser.status()));
-      flashNotice(setDefaultNotice, res?.status?.isDefault ? 'Aether is your default browser.' : 'Windows Settings opened — choose Aether as default.');
+      flashNotice(setDefaultNotice, res?.status?.isDefault ? 'Aether is your default browser.' : 'Windows Settings opened â€” choose Aether as default.');
     } catch (err) {
       flashNotice(setDefaultNotice, String(err));
     }
@@ -326,7 +328,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     try {
       const status = await window.aether.update.install();
       setUpdateStatus(status);
-      flashNotice(setUpdateNotice, status?.canInstall ? 'Preparing silent update… AETHER will restart.' : 'Verified installer opened in its folder.');
+      flashNotice(setUpdateNotice, status?.canInstall ? 'Preparing silent updateâ€¦ AETHER will restart.' : 'Verified installer opened in its folder.');
     } catch (err) {
       flashNotice(setUpdateNotice, String(err));
     } finally {
@@ -377,9 +379,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       : updateStatus?.state === 'skipped'
         ? `Version ${updateStatus.skippedVersion} skipped`
         : updateStatus?.state === 'checking'
-          ? 'Checking GitHub Releases…'
+          ? 'Checking GitHub Releasesâ€¦'
           : updateStatus?.state === 'downloading'
-            ? 'Downloading verified installer…'
+            ? 'Downloading verified installerâ€¦'
             : updateStatus?.state === 'error'
               ? 'Update check failed'
               : 'AETHER is up to date';
@@ -571,8 +573,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   lineHeight: 1.6,
                 }}
               >
-                <strong>System Composition Diagnostics:</strong> OS {capabilities.platform} (Build {capabilities.osBuild}) ·
-                Native Window Opacity: {capabilities.supportsNativeOpacity ? 'Supported' : 'Unavailable'} ·
+                <strong>System Composition Diagnostics:</strong> OS {capabilities.platform} (Build {capabilities.osBuild}) Â·
+                Native Window Opacity: {capabilities.supportsNativeOpacity ? 'Supported' : 'Unavailable'} Â·
                 DWM Backdrop Blur: {capabilities.supportsBackgroundMaterial ? 'Supported' : 'Windows 11 22H2+ required for Acrylic/Mica'}
               </div>
             )}
@@ -1143,8 +1145,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         )}
 
         {section === 'search' && (
-          <SectionBlock title="Search & Homepage" subtitle="Control default search engine and startup page.">
-            <SettingRow label="Default Search Engine" description="Used when typing queries in the address bar.">
+          <SectionBlock title="Search &amp; Homepage" subtitle="Choose a preset engine or define your own URL template with %s.">
+            <SettingRow label="Default Search Engine" description="Used when typing queries into the address bar.">
               <select
                 value={settings.searchEngine}
                 onChange={(e) => onUpdateSettings({ searchEngine: e.target.value as BrowserSettings['searchEngine'] })}
@@ -1154,19 +1156,48 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <option value="google">Google</option>
                 <option value="duckduckgo">DuckDuckGo</option>
                 <option value="bing">Bing</option>
+                <option value="brave">Brave Search</option>
+                <option value="ecosia">Ecosia</option>
+                <option value="startpage">Startpage</option>
+                <option value="yahoo">Yahoo</option>
                 <option value="perplexity">Perplexity</option>
+                <option value="custom">Custom engine</option>
               </select>
             </SettingRow>
-            <SettingRow label="Homepage URL" description="Opened for new tabs and home navigation.">
+            {settings.searchEngine === 'custom' && (
+              <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={cardHeading}><Search size={15} /> Custom search engine</div>
+                <input
+                  value={settings.customSearchEngines?.[0]?.name || ''}
+                  onChange={(e) => {
+                    const current = settings.customSearchEngines?.[0] || { id: 'custom-1', name: 'Custom', urlTemplate: '' };
+                    onUpdateSettings({ customSearchEngines: [{ ...current, name: e.target.value }] });
+                  }}
+                  placeholder="Engine name"
+                  style={selectStyle}
+                />
+                <input
+                  value={settings.customSearchEngines?.[0]?.urlTemplate || ''}
+                  onChange={(e) => {
+                    const current = settings.customSearchEngines?.[0] || { id: 'custom-1', name: 'Custom', urlTemplate: '' };
+                    onUpdateSettings({ customSearchEngines: [{ ...current, urlTemplate: e.target.value }] });
+                  }}
+                  placeholder="https://example.com/search?q=%s"
+                  style={selectStyle}
+                />
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Use <code>%s</code> where the query should be inserted.</div>
+              </div>
+            )}
+            <SettingRow label="Home Page" description="Loaded on new tabs and on browser startup.">
               <input
                 value={settings.homepage}
                 onChange={(e) => onUpdateSettings({ homepage: e.target.value })}
-                style={{ ...selectStyle, width: 220 }}
+                placeholder="aether://newtab"
+                style={{ ...selectStyle, width: 260 }}
               />
             </SettingRow>
           </SectionBlock>
         )}
-
         {section === 'aether' && (
           <div className="animate-panel" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
             <div>
@@ -1230,12 +1261,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               {!localEngine && (
                 <>
                   <label style={fieldLabelStyle}>
-                    API Key {aiConfig.hasKey ? `• saved ${aiConfig.apiKeyMasked}` : ''}
+                    API Key {aiConfig.hasKey ? `â€¢ saved ${aiConfig.apiKeyMasked}` : ''}
                     <input
                       type="password"
                       value={aiConfig.apiKey}
                       onChange={(e) => setAiConfig({ ...aiConfig, apiKey: e.target.value })}
-                      placeholder="Gemini AIza… / OpenAI sk-… / Anthropic sk-ant-…"
+                      placeholder="Gemini AIzaâ€¦ / OpenAI sk-â€¦ / Anthropic sk-ant-â€¦"
                       autoComplete="off"
                       style={selectStyle}
                     />
@@ -1276,12 +1307,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 />
               </label>
               <label style={fieldLabelStyle}>
-                Google API Key {searchConfig.hasKey ? `• saved ${searchConfig.apiKeyMasked}` : ''}
+                Google API Key {searchConfig.hasKey ? `â€¢ saved ${searchConfig.apiKeyMasked}` : ''}
                 <input
                   type="password"
                   value={searchConfig.apiKey}
                   onChange={(e) => setSearchConfig({ ...searchConfig, apiKey: e.target.value })}
-                  placeholder="AIza…"
+                  placeholder="AIzaâ€¦"
                   autoComplete="off"
                   style={selectStyle}
                 />
@@ -1294,11 +1325,43 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 {searchNotice && <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{searchNotice}</span>}
               </div>
               <div style={{ fontSize: 11.5, lineHeight: 1.6, color: 'var(--text-muted)' }}>
-                Set Default Search Engine to “Aether Search” in Search &amp; Homepage. With an Attendent key connected,
+                Set Default Search Engine to â€œAether Searchâ€ in Search &amp; Homepage. With an Attendent key connected,
                 each search returns a synthesized answer with numbered source links.
               </div>
             </form>
           </div>
+        )}
+
+        {section === 'vpn' && (
+          <SectionBlock title="Built-in VPN / Proxy" subtitle="Route browser traffic through an HTTP/HTTPS/SOCKS proxy. Use a provider or your own endpoint.">
+            <SettingRow label="Enable VPN" description="Applies to the browser session through Chromium proxy settings.">
+              <Toggle checked={settings.vpnEnabled} onChange={(v) => onUpdateSettings({ vpnEnabled: v })} />
+            </SettingRow>
+            <SettingRow label="Protocol" description="SOCKS5 is recommended for most VPN/proxy endpoints.">
+              <select
+                value={settings.vpnProtocol}
+                onChange={(e) => onUpdateSettings({ vpnProtocol: e.target.value as BrowserSettings['vpnProtocol'] })}
+                style={selectStyle}
+              >
+                <option value="socks5">SOCKS5</option>
+                <option value="socks4">SOCKS4</option>
+                <option value="https">HTTPS proxy</option>
+                <option value="http">HTTP proxy</option>
+              </select>
+            </SettingRow>
+            <SettingRow label="Host" description="Proxy/VPN server hostname or IP.">
+              <input value={settings.vpnHost} onChange={(e) => onUpdateSettings({ vpnHost: e.target.value })} placeholder="vpn.example.com" style={{ ...selectStyle, width: 260 }} />
+            </SettingRow>
+            <SettingRow label="Port" description="Proxy port exposed by your provider.">
+              <input type="number" min={1} max={65535} value={settings.vpnPort} onChange={(e) => onUpdateSettings({ vpnPort: Number(e.target.value || 1080) })} style={{ ...selectStyle, width: 120 }} />
+            </SettingRow>
+            <SettingRow label="Bypass hosts" description="Comma/semicolon separated hosts that should bypass the proxy.">
+              <input value={settings.vpnBypassHosts} onChange={(e) => onUpdateSettings({ vpnBypassHosts: e.target.value })} placeholder="<local>;localhost;127.0.0.1;::1" style={{ ...selectStyle, width: 340 }} />
+            </SettingRow>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+              Aether applies this as a browser proxy. It does not create a VPN account or tunnel by itself; provide a trusted proxy/VPN endpoint.
+            </div>
+          </SectionBlock>
         )}
 
         {section === 'privacy' && (
@@ -1371,7 +1434,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   }}
                 >
                   <span>
-                    <strong>{p.origin}</strong> — {p.username}
+                    <strong>{p.origin}</strong> â€” {p.username}
                   </span>
                   <button
                     className="icon-btn"
@@ -1405,7 +1468,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 500 }}>{d.filename}</div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    {d.state} · {Math.round(d.receivedBytes / 1024)} KB
+                    {d.state} Â· {Math.round(d.receivedBytes / 1024)} KB
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -1516,7 +1579,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <button className="pill-btn" onClick={() => runOptimizer(false)} disabled={perfBusy}>
-                  {perfBusy ? 'Applying & restarting…' : perfStatus?.enabled ? 'Re-apply optimization' : 'Optimize Browser'}
+                  {perfBusy ? 'Applying & restartingâ€¦' : perfStatus?.enabled ? 'Re-apply optimization' : 'Optimize Browser'}
                 </button>
                 {perfStatus?.enabled && (
                   <button className="pill-btn" onClick={() => runOptimizer(true)} disabled={perfBusy}>
@@ -1527,7 +1590,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
               {perfStatus?.enabled && (
                 <div style={{ fontSize: 10.5, lineHeight: 1.6, color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace' }}>
-                  {perfStatus.switches.join(' · ')}
+                  {perfStatus.switches.join(' Â· ')}
                 </div>
               )}
             </div>
@@ -1553,9 +1616,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={cardHeading}><Globe size={15} /> REGISTERED HANDLERS</div>
               <div style={{ fontSize: 12, lineHeight: 1.8, color: 'var(--text-secondary)', fontFamily: 'JetBrains Mono, monospace' }}>
-                <div>http · {defaultStatus?.http || 'unset'}</div>
-                <div>https · {defaultStatus?.https || 'unset'}</div>
-                <div>.html · {defaultStatus?.html || 'unset'}</div>
+                <div>http Â· {defaultStatus?.http || 'unset'}</div>
+                <div>https Â· {defaultStatus?.https || 'unset'}</div>
+                <div>.html Â· {defaultStatus?.html || 'unset'}</div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <button className="pill-btn" onClick={makeDefaultBrowser}>
@@ -1592,9 +1655,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div style={cardHeading}><RefreshCw size={15} /> RELEASE CHANNEL</div>
               <div style={{ fontSize: 13, lineHeight: 1.8, color: 'var(--text-secondary)' }}>
                 <strong style={{ color: 'var(--text-primary)', fontSize: 14 }}>{updateTitle}</strong>
-                <div>Current version: {updateStatus?.currentVersion || '—'}</div>
+                <div>Current version: {updateStatus?.currentVersion || 'â€”'}</div>
                 <div>
-                  Available version: {updateStatus?.update?.version || 'none'} ·{' '}
+                  Available version: {updateStatus?.update?.version || 'none'} Â·{' '}
                   {updateStatus?.update?.installer?.size ? formatBytes(updateStatus.update.installer.size) : 'size unknown'}
                 </div>
                 <div>
@@ -1603,7 +1666,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
                 <div style={{ color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace', fontSize: 10.5, wordBreak: 'break-all' }}>
                   {updateStatus?.feed || 'GitHub Releases'}
-                  {updateStatus?.feedSource ? ` · ${updateStatus.feedSource}` : ''}
+                  {updateStatus?.feedSource ? ` Â· ${updateStatus.feedSource}` : ''}
                 </div>
                 {updateStatus?.update?.notes && (
                   <div style={{ marginTop: 8, whiteSpace: 'pre-wrap', color: 'var(--text-muted)' }}>
@@ -1625,16 +1688,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               )}
               {updateStatus?.state === 'downloading' && (
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{updateStatus.progress || 0}% · SHA-256 verified after download</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{updateStatus.progress || 0}% Â· SHA-256 verified after download</div>
               )}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <button className="pill-btn" onClick={runUpdateCheck} disabled={updateBusy || updateStatus?.state === 'checking'}>
-                  {updateStatus?.state === 'checking' ? 'Checking…' : 'Check for updates'}
+                  {updateStatus?.state === 'checking' ? 'Checkingâ€¦' : 'Check for updates'}
                 </button>
                 {(updateStatus?.state === 'available' || updateStatus?.state === 'error') && updateStatus?.update && (
                   <button className="pill-btn" onClick={runUpdateDownload} disabled={updateBusy || updateStatus?.state === 'downloading'}>
-                    {updateStatus?.state === 'downloading' ? 'Downloading…' : 'Download update'}
+                    {updateStatus?.state === 'downloading' ? 'Downloadingâ€¦' : 'Download update'}
                   </button>
                 )}
                 {updateStatus?.state === 'downloaded' && (
