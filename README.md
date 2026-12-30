@@ -12,6 +12,8 @@ npm run build:installer
 
 The installer is emitted to `C:\Users\user\Downloads\Aether-Setup-<version>.exe` by default and is a single self-contained executable. It extracts an Electron runtime payload, brands `Aether.exe`, registers the uninstall entry, and creates optional shortcuts.
 
+- **Animated welcome tour** - hand-drawn Attendent flies in, spins, lands, then gives a one-time browser walkthrough (replay from Attendent panel)
+
 ## Verification
 
 ```powershell

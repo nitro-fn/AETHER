@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import {
   FileText,
   History,
@@ -6,6 +6,7 @@ import {
   Mic,
   MicOff,
   Plus,
+  RotateCcw,
   Send,
   Settings2,
   Trash2,
@@ -19,9 +20,10 @@ import { AttendentGhost, GhostMood } from './AttendentGhost';
 interface AttendentPanelProps {
   onClose: () => void;
   onBookmarkCurrent?: () => void;
+  onReplayIntro?: () => void;
 }
 
-export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
+export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose, onReplayIntro }) => {
   const [conversations, setConversations] = useState<AIConversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string>('conv-default');
   const [input, setInput] = useState('');
@@ -257,6 +259,11 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
         </div>
 
         <div style={{ position: 'absolute', top: 10, right: 10, display: 'flex', gap: 2 }}>
+          {onReplayIntro && (
+            <button className="icon-btn" onClick={onReplayIntro} title="Replay Welcome Tour">
+              <RotateCcw size={14} />
+            </button>
+          )}
           <button
             className={`icon-btn ${voiceOutput ? 'active' : ''}`}
             onClick={() => setVoiceOutput((v) => !v)}
@@ -289,7 +296,7 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
         />
         <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.16em', marginTop: 2 }}>ATTENDENT</div>
         <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-          {loading ? 'Thinking...' : localMode ? 'Aether Core · offline, no key needed' : `${aiConfig.provider} · ${aiConfig.model}`}
+          {loading ? 'Thinking...' : localMode ? 'Aether Core Â· offline, no key needed' : `${aiConfig.provider} Â· ${aiConfig.model}`}
         </div>
       </div>
 
@@ -339,7 +346,7 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
               </label>
 
               <label style={labelStyle}>
-                API Key {aiConfig.hasKey ? '(Saved — enter new key to replace)' : ''}
+                API Key {aiConfig.hasKey ? '(Saved â€” enter new key to replace)' : ''}
                 <input
                   type="password"
                   placeholder="Paste your API key..."
@@ -411,7 +418,7 @@ export const AttendentPanel: React.FC<AttendentPanelProps> = ({ onClose }) => {
             {activeConv.messages.length === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
                 <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.5, marginBottom: 8 }}>
-                  Hi, I'm Attendent on Aether Core. No API key needed — I can summarize this page, compare open tabs, calculate, explain terms, or help you write.
+                  Hi, I'm Attendent on Aether Core. No API key needed â€” I can summarize this page, compare open tabs, calculate, explain terms, or help you write.
                 </div>
                 {[
                   'Summarize the current webpage',

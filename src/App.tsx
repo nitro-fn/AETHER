@@ -13,6 +13,7 @@ import { AttendentPanel } from './components/AttendentPanel';
 import { IncognitoOverlay } from './components/IncognitoOverlay';
 import { UpdateNotification } from './components/UpdateNotification';
 import { playIncognitoShh } from './utils/incognitoSound';
+import { IntroOverlay } from './components/IntroOverlay';
 import {
   AdBlockSnapshot,
   BookmarkItem,
@@ -272,6 +273,19 @@ export const App: React.FC = () => {
   const [updatePromptOpen, setUpdatePromptOpen] = useState(false);
   const [updateBusy, setUpdateBusy] = useState(false);
   const ignoredUpdateRef = useRef<string | null>(null);
+  const [showIntro, setShowIntro] = useState(() => {
+    try {
+      if (localStorage.getItem('aether:introDone')) return false;
+      if ((navigator as any).webdriver) return false;
+      if (window.location.search.includes('noIntro')) return false;
+      localStorage.setItem('aether:introDone', '1');
+      return true;
+    } catch { return false; }
+  });
+  const finishIntro = () => {
+    try { localStorage.setItem('aether:introDone', '1'); } catch {}
+    setShowIntro(false);
+  };
 
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -510,6 +524,7 @@ export const App: React.FC = () => {
         incognitoActive ? 'incognito-mode' : ''
       } ${settings.backgroundImage ? 'custom-background' : ''}`}
     >
+      {showIntro && <IntroOverlay onDone={finishIntro} />}
       {incognitoCue > 0 && <IncognitoOverlay cue={incognitoCue} />}
 
       {updatePromptOpen && updateStatus && (
@@ -717,7 +732,7 @@ export const App: React.FC = () => {
         </div>
 
         {/* ATTENDENT AI Companion Panel */}
-        {attendentOpen && <AttendentPanel onClose={() => setAttendentOpen(false)} />}
+        {attendentOpen && <AttendentPanel onClose={() => setAttendentOpen(false)} onReplayIntro={() => { try { localStorage.removeItem('aether:introDone'); } catch {} setShowIntro(true); }} />}
       </div>
     </div>
   );
