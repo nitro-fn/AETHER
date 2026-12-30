@@ -1,7 +1,7 @@
 {
     "name":  "aether-browser",
-    "version":  "1.0.10",
-    "description":  "AETHER Ã¢â‚¬â€ Next-Generation Monochromatic Titanium \u0026 Glass Chromium Web Browser with Attendent AI Companion",
+    "version":  "1.0.11",
+    "description":  "AETHER ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Next-Generation Monochromatic Titanium \u0026 Glass Chromium Web Browser with Attendent AI Companion",
     "main":  "dist-electron/main.js",
     "scripts":  {
                     "dev":  "vite",

@@ -282,9 +282,19 @@ export const App: React.FC = () => {
       return true;
     } catch { return false; }
   });
+  const [introKey, setIntroKey] = useState(0);
   const finishIntro = () => {
     try { localStorage.setItem('aether:introDone', '1'); } catch {}
     setShowIntro(false);
+  };
+  const replayIntro = () => {
+    try { localStorage.removeItem('aether:introDone'); } catch {}
+    setAttendentOpen(false);
+    setShowIntro(false);
+    window.setTimeout(() => {
+      setIntroKey((k) => k + 1);
+      setShowIntro(true);
+    }, 80);
   };
 
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
@@ -524,7 +534,7 @@ export const App: React.FC = () => {
         incognitoActive ? 'incognito-mode' : ''
       } ${settings.backgroundImage ? 'custom-background' : ''}`}
     >
-      {showIntro && <IntroOverlay onDone={finishIntro} />}
+      {showIntro && <IntroOverlay key={String(showIntro)} onDone={finishIntro} />}
       {incognitoCue > 0 && <IncognitoOverlay cue={incognitoCue} />}
 
       {updatePromptOpen && updateStatus && (
@@ -732,7 +742,7 @@ export const App: React.FC = () => {
         </div>
 
         {/* ATTENDENT AI Companion Panel */}
-        {attendentOpen && <AttendentPanel onClose={() => setAttendentOpen(false)} onReplayIntro={() => { try { localStorage.removeItem('aether:introDone'); } catch {} setShowIntro(true); }} />}
+        {attendentOpen && <AttendentPanel onClose={() => setAttendentOpen(false)} onReplayIntro={() => { try { localStorage.removeItem('aether:introDone'); } catch {} setAttendentOpen(false); setShowIntro(false); setTimeout(() => setShowIntro(true), 60); }} />}
       </div>
     </div>
   );

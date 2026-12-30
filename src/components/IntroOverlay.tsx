@@ -113,7 +113,7 @@ export const IntroOverlay: React.FC<IntroOverlayProps> = ({ onDone }) => {
   const dismiss = () => { onDone(); };
 
   return (
-    <div className={`intro-overlay intro-${phase}`} role="dialog" aria-label="Aether welcome" onClick={dismiss} onKeyDown={(e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismiss(); }}>
+    <div className={`intro-overlay intro-${phase}`} role="dialog" aria-label="Aether welcome" onClick={dismiss}>
       <div className="intro-bg" />
       <div className="intro-stars" aria-hidden="true">
         {Array.from({ length: 18 }).map((_, i) => (
